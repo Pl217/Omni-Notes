@@ -45,10 +45,10 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry;
 import androidx.test.runner.lifecycle.Stage;
 import androidx.test.uiautomator.UiDevice;
 import de.greenrobot.event.EventBus;
-import it.feio.android.checklistview.models.ChecklistManager;
 import it.feio.android.omninotes.DetailFragment;
 import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.R;
+import it.feio.android.omninotes.checklist.ChecklistView;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.testutils.BaseAndroidTestCase;
 import java.lang.reflect.Field;
@@ -285,14 +285,10 @@ public class DetailFragmentExternalContentReloadTest extends BaseAndroidTestCase
   private String checklistContent() {
     var content = new String[1];
     getInstrumentation().runOnMainSync(() -> {
-      try {
-        var fragment = findDetailFragmentOnMainThread();
-        var manager = (ChecklistManager) getField(fragment, "mChecklistManager");
-        if (manager != null) {
-          content[0] = manager.getText();
-        }
-      } catch (ReflectiveOperationException e) {
-        throw new AssertionError(e);
+      var activity = activityRule.getActivity();
+      ChecklistView checklist = activity == null ? null : activity.findViewById(R.id.checklist);
+      if (checklist != null) {
+        content[0] = checklist.getText(true, true);
       }
     });
     return content[0];

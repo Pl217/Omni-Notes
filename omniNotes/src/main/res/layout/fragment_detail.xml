@@ -106,24 +106,42 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <ViewStub
-              android:id="@+id/detail_attachments_above"
+            <FrameLayout
+              android:id="@+id/detail_header"
               android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:layout="@layout/fragment_detail_attachments" />
+              android:layout_height="wrap_content">
+
+              <ViewStub
+                android:id="@+id/detail_attachments_above"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout="@layout/fragment_detail_attachments" />
+            </FrameLayout>
 
             <include
               android:id="@+id/fragment_detail_content"
               layout="@layout/fragment_detail_content" />
 
-            <ViewStub
-              android:id="@+id/detail_attachments_below"
+            <FrameLayout
+              android:id="@+id/detail_footer"
               android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:layout="@layout/fragment_detail_attachments" />
+              android:layout_height="wrap_content">
+
+              <ViewStub
+                android:id="@+id/detail_attachments_below"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout="@layout/fragment_detail_attachments" />
+            </FrameLayout>
 
           </LinearLayout>
         </ScrollView>
+
+        <it.feio.android.omninotes.checklist.ChecklistView
+          android:id="@+id/checklist"
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:visibility="gone" />
       </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
       <LinearLayout

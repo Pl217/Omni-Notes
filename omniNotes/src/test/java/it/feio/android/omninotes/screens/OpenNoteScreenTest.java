@@ -25,8 +25,8 @@ import static org.junit.Assert.assertTrue;
 import android.graphics.Bitmap;
 import android.view.View;
 import androidx.appcompat.widget.Toolbar;
-import it.feio.android.checklistview.models.CheckListView;
 import it.feio.android.omninotes.R;
+import it.feio.android.omninotes.checklist.ChecklistView;
 import java.io.IOException;
 import org.junit.Test;
 
@@ -47,9 +47,9 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     advance(LONGER_THAN_ANY_ANIMATION);
     screenshot("checklist");
 
-    CheckListView checklist = activity.findViewById(R.id.detail_content);
-    assertEquals("Three items and the new item row", 4, checklist.getChildCount());
-    assertEquals("Čokolada", checklist.getChildAt(2).getText());
+    ChecklistView checklist = activity.findViewById(R.id.checklist);
+    assertTrue(checklist.isShown());
+    assertEquals("[ ] Milk\n[x] Bread\n[ ] Čokolada", checklist.getText(true, true));
   }
 
   @Test
@@ -71,19 +71,19 @@ public class OpenNoteScreenTest extends BaseScreenTest {
 
   @Test
   public void backEarlyInFadeShowsList() throws IOException {
-    backWhileOpening(100);
+    backWhileOpening(50);
   }
 
   @Test
   public void backLateInFadeShowsList() throws IOException {
-    backWhileOpening(300);
+    backWhileOpening(120);
   }
 
   @Test
   public void toolbarArrowWhileNoteIsOpeningShowsList() throws IOException {
     openAppWithSmallNote();
     tapFirstNote();
-    advance(100);
+    advance(50);
     assertListIsFading();
 
     Toolbar toolbar = activity.findViewById(R.id.toolbar);
@@ -102,7 +102,7 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     openAppWithSmallNote();
     activity.findViewById(R.id.fab_expand_menu_button).performLongClick();
     waitUntil("the new note is created", () -> activity.findViewById(R.id.detail_root) != null);
-    advance(100);
+    advance(50);
     assertListIsFading();
 
     pressBack();
@@ -115,7 +115,7 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     openAppWithSmallNote();
     for (int i = 0; i < 5; i++) {
       tapFirstNote();
-      advance(100);
+      advance(50);
       pressBack();
       waitUntil("the note is closed", () -> activity.findViewById(R.id.detail_root) == null);
       waitUntil("the list is loaded", this::isRowTextLoaded);

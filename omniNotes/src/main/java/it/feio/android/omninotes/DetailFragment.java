@@ -21,7 +21,6 @@ import static android.content.Context.CLIPBOARD_SERVICE;
 import static android.content.Context.LAYOUT_INFLATER_SERVICE;
 import static android.content.pm.PackageManager.FEATURE_CAMERA;
 import static android.widget.Toast.LENGTH_SHORT;
-import static androidx.core.view.ViewCompat.animate;
 import static it.feio.android.omninotes.BaseActivity.TRANSITION_HORIZONTAL;
 import static it.feio.android.omninotes.BaseActivity.TRANSITION_VERTICAL;
 import static it.feio.android.omninotes.MainActivity.FRAGMENT_DETAIL_TAG;
@@ -89,7 +88,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.provider.MediaStore;
 import android.text.Editable;
-import android.text.Selection;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -116,22 +114,17 @@ import com.neopixl.pixlui.components.edittext.EditText;
 import com.pixplicity.easyprefs.library.Prefs;
 import de.greenrobot.event.EventBus;
 import de.keyboardsurfer.android.widget.crouton.Style;
-import it.feio.android.checklistview.exceptions.ViewNotSupportedException;
-import it.feio.android.checklistview.interfaces.CheckListChangedListener;
-import it.feio.android.checklistview.models.CheckListView;
-import it.feio.android.checklistview.models.CheckListViewItem;
-import it.feio.android.checklistview.models.ChecklistManager;
 import it.feio.android.omninotes.async.AttachmentTask;
 import it.feio.android.omninotes.async.bus.NotesUpdatedEvent;
 import it.feio.android.omninotes.async.bus.SwitchFragmentEvent;
 import it.feio.android.omninotes.async.notes.NoteProcessorDelete;
 import it.feio.android.omninotes.async.notes.SaveNoteTask;
+import it.feio.android.omninotes.checklist.Checklist;
 import it.feio.android.omninotes.databinding.FragmentDetailBinding;
 import it.feio.android.omninotes.db.DbHelper;
 import it.feio.android.omninotes.exceptions.checked.ContentSecurityException;
 import it.feio.android.omninotes.exceptions.checked.UnhandledIntentException;
 import it.feio.android.omninotes.helpers.AttachmentsHelper;
-import it.feio.android.omninotes.helpers.ChecklistDragListenerGuard;
 import it.feio.android.omninotes.helpers.IntentHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.helpers.NumberHelper;
@@ -153,7 +146,6 @@ import it.feio.android.omninotes.models.listeners.OnAttachingFileListener;
 import it.feio.android.omninotes.models.listeners.OnReminderPickedListener;
 import it.feio.android.omninotes.models.listeners.RecyclerViewItemClickSupport;
 import it.feio.android.omninotes.models.views.ExpandableHeightGridView;
-import it.feio.android.omninotes.utils.AlphaManager;
 import it.feio.android.omninotes.utils.BitmapHelper;
 import it.feio.android.omninotes.utils.Display;
 import it.feio.android.omninotes.utils.FileHelper;
@@ -185,7 +177,7 @@ import org.apache.commons.collections4.CollectionUtils;
 
 public class DetailFragment extends BaseFragment implements OnReminderPickedListener,
     OnTouchListener,
-    OnAttachingFileListener, TextWatcher, CheckListChangedListener {
+    OnAttachingFileListener, TextWatcher {
 
   private static final int TAKE_PHOTO = 1;
   private static final int TAKE_VIDEO = 2;
@@ -199,7 +191,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
 
   boolean goBack = false;
   private ExpandableHeightGridView mGridView;
-  private View toggleChecklistView;
   private Uri attachmentUri;
   private AttachmentAdapter mAttachmentAdapter;
   private MaterialDialog attachmentDialog;
@@ -213,7 +204,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
   private boolean isRecording = false;
   private View isPlayingView = null;
   private Bitmap recordingBitmap;
-  private ChecklistManager mChecklistManager;
   // Values to print result
   private String exitMessage;
   private Style exitCroutonStyle = ONStyle.CONFIRM;
@@ -258,14 +248,9 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
                 clickedString);
             clipboard.setPrimaryClip(clip);
           }).build().show();
-      View clickedView =
-          Boolean.TRUE.equals(noteTmp.isChecklist()) ? toggleChecklistView : binding.contentWrapper;
-      clickedView.clearFocus();
-      KeyboardUtils.hideKeyboard(clickedView);
-      new Handler().post(() -> {
-        View clickedView1 = Boolean.TRUE.equals(noteTmp.isChecklist()) ? toggleChecklistView : binding.contentWrapper;
-        KeyboardUtils.hideKeyboard(clickedView1);
-      });
+      binding.detailContentCard.clearFocus();
+      KeyboardUtils.hideKeyboard(binding.detailContentCard);
+      new Handler().post(() -> KeyboardUtils.hideKeyboard(binding.detailContentCard));
   };
 
   @Override
@@ -349,6 +334,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
   @Override
   public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
     binding = FragmentDetailBinding.inflate(inflater, container, false);
+    mGridView = null;
     return binding.getRoot();
   }
 
@@ -433,10 +419,8 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
       saveNote();
     }
 
-    if (toggleChecklistView != null) {
-      KeyboardUtils.hideKeyboard(toggleChecklistView);
-      binding.contentWrapper.clearFocus();
-    }
+    KeyboardUtils.hideKeyboard(binding.detailContentCard);
+    binding.detailContentCard.clearFocus();
   }
 
   @Override
@@ -710,14 +694,11 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
 
   private void initViewAttachments() {
     // Attachments position based on preferences
-    if (binding.detailRoot.findViewById(R.id.gridview) == null) {
-      if (Prefs.getBoolean(PREF_ATTACHMENTS_ON_BOTTOM, false)) {
-        binding.detailAttachmentsBelow.inflate();
-      } else {
-        binding.detailAttachmentsAbove.inflate();
-      }
+    if (mGridView == null) {
+      var stub = Prefs.getBoolean(PREF_ATTACHMENTS_ON_BOTTOM, false)
+          ? binding.detailAttachmentsBelow : binding.detailAttachmentsAbove;
+      mGridView = stub.inflate().findViewById(R.id.gridview);
     }
-    mGridView = binding.detailRoot.findViewById(R.id.gridview);
 
     // Some fields can be filled by third party application and are always shown
     mAttachmentAdapter = new AttachmentAdapter(mainActivity, noteTmp.getAttachmentsList());
@@ -866,34 +847,35 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
   }
 
   private void initViewContent() {
-    // convert() re-adds this watcher when restoring the text view: remove it first to avoid duplicates.
-    binding.fragmentDetailContent.detailContent.removeTextChangedListener(this);
-    if (toggleChecklistView instanceof CheckListView && mChecklistManager != null) {
-      try {
-        View restoredView = mChecklistManager.convert(toggleChecklistView);
-        if (restoredView != null) {
-          mChecklistManager.replaceViews(toggleChecklistView, restoredView);
-          toggleChecklistView = restoredView;
-        }
-      } catch (ViewNotSupportedException e) {
-        LogDelegate.e("Error switching checklist view", e);
-      }
-    }
-    binding.fragmentDetailContent.detailContent.setText(noteTmp.getContent());
-    binding.fragmentDetailContent.detailContent.gatherLinksForText();
+    binding.checklist.setUp(binding.fragmentDetailContent.detailContent,
+        getString(R.string.checklist_item_hint), textLinkClickListener);
     binding.fragmentDetailContent.detailContent.setOnTextLinkClickListener(textLinkClickListener);
     // Avoids focused line goes under the keyboard
     binding.fragmentDetailContent.detailContent.removeTextChangedListener(this);
     binding.fragmentDetailContent.detailContent.addTextChangedListener(this);
 
-    // Restore checklist
-    toggleChecklistView = binding.fragmentDetailContent.detailContent;
-    AlphaManager.setAlpha(toggleChecklistView, 1);
-    if (noteTmp.isChecklist()) {
-      noteTmp.setChecklist(false);
-      AlphaManager.setAlpha(toggleChecklistView, 0);
-      toggleChecklist2();
+    if (Boolean.TRUE.equals(noteTmp.isChecklist())) {
+      showChecklist(noteTmp.getContent());
+    } else {
+      showText(noteTmp.getContent());
+      binding.fragmentDetailContent.detailContent.gatherLinksForText();
     }
+  }
+
+  private void showChecklist(String content) {
+    int checkedItemsBehavior = Integer.parseInt(Prefs.getString("settings_checked_items_behavior",
+        String.valueOf(Checklist.CHECKED_HOLD)));
+    binding.checklist.show(new Checklist(content, checkedItemsBehavior),
+        binding.detailHeader, binding.fragmentDetailContent.reminderLayout, binding.detailFooter);
+    binding.contentWrapper.setVisibility(View.GONE);
+    // The hidden field must not keep a second copy of the text
+    binding.fragmentDetailContent.detailContent.setText("");
+  }
+
+  private void showText(String content) {
+    binding.checklist.hide();
+    binding.contentWrapper.setVisibility(View.VISIBLE);
+    binding.fragmentDetailContent.detailContent.setText(content);
   }
 
   /**
@@ -922,6 +904,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
       if ("complete".equals(colorsPref)) {
         target.add(binding.titleWrapper);
         target.add(binding.contentWrapper);
+        target.add(binding.checklist);
       } else {
         target.add(binding.tagMarker);
       }
@@ -959,7 +942,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
     menu.findItem(R.id.menu_checklist_on).setVisible(!noteTmp.isChecklist());
     menu.findItem(R.id.menu_checklist_off).setVisible(noteTmp.isChecklist());
     menu.findItem(R.id.menu_checklist_moveToBottom)
-        .setVisible(noteTmp.isChecklist() && mChecklistManager.getCheckedCount() > 0);
+        .setVisible(noteTmp.isChecklist() && binding.checklist.getCheckedCount() > 0);
     menu.findItem(R.id.menu_lock).setVisible(!noteTmp.isLocked());
     menu.findItem(R.id.menu_unlock).setVisible(noteTmp.isLocked());
     // If note is trashed only this options will be available from menu
@@ -1100,7 +1083,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
 
     // If checklist is active but no items are checked the conversion in done automatically
     // without prompting user
-    if (mChecklistManager.getCheckedCount() == 0) {
+    if (binding.checklist.getCheckedCount() == 0) {
       toggleChecklist2(true, false);
       return;
     }
@@ -1136,45 +1119,17 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
   }
 
   private void toggleChecklist2(final boolean keepChecked, final boolean showChecks) {
-    mChecklistManager = mChecklistManager == null ? new ChecklistManager(mainActivity) : mChecklistManager;
-    int checkedItemsBehavior = Integer
-        .parseInt(Prefs.getString("settings_checked_items_behavior", String.valueOf
-            (it.feio.android.checklistview.Settings.CHECKED_HOLD)));
-    mChecklistManager
-        .showCheckMarks(showChecks)
-        .newEntryHint(getString(R.string.checklist_item_hint))
-        .keepChecked(keepChecked)
-        .undoBarContainerView(binding.contentWrapper)
-        .moveCheckedOnBottom(checkedItemsBehavior);
-
-    // Links parsing options
-    mChecklistManager.setOnTextLinkClickListener(textLinkClickListener);
-    mChecklistManager.addTextChangedListener(mFragment);
-    mChecklistManager.setCheckListChangedListener(mFragment);
-
-    // Switches the views
-    View newView = null;
-    try {
-      newView = mChecklistManager.convert(toggleChecklistView);
-    } catch (ViewNotSupportedException e) {
-      LogDelegate.e("Error switching checklist view", e);
+    if (Boolean.TRUE.equals(noteTmp.isChecklist())) {
+      showText(binding.checklist.getText(keepChecked, showChecks));
+    } else {
+      showChecklist(getNoteContent());
     }
-
-    // Switches the views
-    if (newView != null) {
-      mChecklistManager.replaceViews(toggleChecklistView, newView);
-      if (newView instanceof CheckListView) {
-        ChecklistDragListenerGuard.install((CheckListView) newView);
-      }
-      toggleChecklistView = newView;
-      animate(toggleChecklistView).alpha(1).scaleXBy(0).scaleX(1).scaleYBy(0).scaleY(1);
-      noteTmp.setChecklist(!noteTmp.isChecklist());
-    }
+    noteTmp.setChecklist(!noteTmp.isChecklist());
   }
 
   private void moveCheckedItemsToBottom() {
     if (Boolean.TRUE.equals(noteTmp.isChecklist())) {
-      mChecklistManager.moveCheckedToBottom();
+      binding.checklist.moveCheckedToBottom();
     }
   }
 
@@ -1331,23 +1286,21 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
   }
 
   private void addTimestamp() {
-    Editable editable = binding.fragmentDetailContent.detailContent.getText();
-    int position = binding.fragmentDetailContent.detailContent.getSelectionStart();
     DateFormat dateFormat = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT);
     String dateStamp = dateFormat.format(new Date().getTime()) + " ";
-    if (noteTmp.isChecklist()) {
-      if (mChecklistManager.getFocusedItemView() != null) {
-        editable = mChecklistManager.getFocusedItemView().getEditText().getEditableText();
-        position = mChecklistManager.getFocusedItemView().getEditText().getSelectionStart();
-      } else {
-        ((CheckListView) toggleChecklistView)
-            .addItem(dateStamp, false, mChecklistManager.getCount());
+    android.widget.EditText field = binding.fragmentDetailContent.detailContent;
+    if (Boolean.TRUE.equals(noteTmp.isChecklist())) {
+      field = binding.checklist.getFocusedField();
+      if (field == null) {
+        binding.checklist.addItem(dateStamp);
+        return;
       }
     }
+    int position = field.getSelectionStart();
     String leadSpace = position == 0 ? "" : " ";
     dateStamp = leadSpace + dateStamp;
-    editable.insert(position, dateStamp);
-    Selection.setSelection(editable, position + dateStamp.length());
+    field.getText().insert(position, dateStamp);
+    field.setSelection(position + dateStamp.length());
   }
 
   @SuppressLint("NewApi")
@@ -1609,10 +1562,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
         contentText = ((android.widget.EditText) contentView).getText().toString();
       }
     } else {
-      if (mChecklistManager != null) {
-        mChecklistManager.keepChecked(true).showCheckMarks(true);
-        contentText = mChecklistManager.getText();
-      }
+      contentText = binding.checklist.getText(true, true);
     }
     return contentText;
   }
@@ -2023,23 +1973,14 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
     // Nothing to do
   }
 
-  @Override
-  public void onCheckListChanged() {
-    scrollContent();
-  }
-
   private void scrollContent() {
     if (Boolean.TRUE.equals(noteTmp.isChecklist())) {
-      if (mChecklistManager.getCount() > contentLineCounter) {
-        binding.contentWrapper.scrollBy(0, 60);
-      }
-      contentLineCounter = mChecklistManager.getCount();
-    } else {
-      if (binding.fragmentDetailContent.detailContent.getLineCount() > contentLineCounter) {
-        binding.contentWrapper.scrollBy(0, 60);
-      }
-      contentLineCounter = binding.fragmentDetailContent.detailContent.getLineCount();
+      return;
     }
+    if (binding.fragmentDetailContent.detailContent.getLineCount() > contentLineCounter) {
+      binding.contentWrapper.scrollBy(0, 60);
+    }
+    contentLineCounter = binding.fragmentDetailContent.detailContent.getLineCount();
   }
 
   /**
@@ -2105,14 +2046,14 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
 
   private void tagChecklistNote(Pair<String, List<Tag>> taggingResult) {
     StringBuilder sb;
-    var checkListItem = mChecklistManager.getFocusedItemView();
+    var checkListItem = binding.checklist.getFocusedField();
     if (checkListItem != null) {
       sb = new StringBuilder(checkListItem.getText());
       if (!taggingResult.first.isEmpty()) {
         sb.insert(contentCursorPosition, " " + taggingResult.first + " ");
       }
       checkListItem.setText(sb.toString());
-      checkListItem.getEditText().setSelection(contentCursorPosition + taggingResult.first.length() + 1);
+      checkListItem.setSelection(contentCursorPosition + taggingResult.first.length() + 1);
     } else {
       binding.detailTitle.append(" " + taggingResult.first);
     }
@@ -2140,8 +2081,8 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
 
   private int getCursorIndex() {
     if (Boolean.TRUE.equals(noteTmp.isChecklist())) {
-      CheckListViewItem mCheckListViewItem = mChecklistManager.getFocusedItemView();
-      return mCheckListViewItem != null ? mCheckListViewItem.getEditText().getSelectionStart() : 0;
+      var checkListItem = binding.checklist.getFocusedField();
+      return checkListItem != null ? checkListItem.getSelectionStart() : 0;
     } else {
       return binding.fragmentDetailContent.detailContent.getSelectionStart();
     }
