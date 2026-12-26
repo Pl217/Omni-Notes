@@ -4,14 +4,15 @@ What this fork changes compared with [Omni-Notes](https://github.com/federicoios
 why, and how each change is checked. Changes are not aimed at upstream PRs, but
 upstream releases are merged in regularly, so keep edits to existing files small.
 
-Status: test tooling is set up and the white-screen bug (section 2) is fixed.
+Status: sections 2, 3 and 5 are done. Left: releases with an own app ID, and search (section 4).
 
 ## 1. Fork basics
 
 - [ ] Own application ID, app name and signing key, so it installs beside the official app.
 - [x] Build and test tooling in Docker, with screen tests that need no emulator.
-- [ ] GitHub Actions: test every push; build, sign and publish an APK on a version tag.
-- [ ] Drop the SonarCloud step, which needs the upstream maintainer's token.
+- [x] GitHub Actions: test every push (`.github/workflows/main.yml`). Not yet seen running.
+- [ ] GitHub Actions: build, sign and publish an APK on a version tag.
+- [x] Drop the SonarCloud step, which needs the upstream maintainer's token.
 
 ## 2. Bug: white screen after going back too early (fixed)
 
@@ -84,7 +85,8 @@ edit or tick items.
       app's own backups stay.
 - [x] Unit test (`AppPermissionsTest`) that fails if the app requests any permission not
       on its list, including `INTERNET` and location.
-- [ ] Run that test in GitHub Actions, and check the release APK there too.
+- [x] Run that test in GitHub Actions, and check the release APK there too
+      (`.github/check-apk.sh`).
 
 Links in notes still open in the browser. That is the browser's internet access.
 
@@ -95,7 +97,9 @@ No real phone is used, only made-up notes.
 - **Here:** Robolectric runs the real screens in Docker and saves screenshots to
   `omniNotes/build/screenshots`. Good for layout, behaviour and timing bugs; it cannot
   judge real speed or smoothness.
-- **Before a release:** the emulator tests run in GitHub Actions.
+- **On every push, in GitHub Actions:** the same tests and the release build, plus the emulator
+  tests on Android 16, 13 and 8. As upstream does, these skip tests marked `LargeTest`. Actions
+  are pinned to exact commits, so keep the pins when merging upstream changes to the workflow.
 
 ```bash
 # Build the app

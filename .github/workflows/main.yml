@@ -1,12 +1,48 @@
 name: CI
 on: [push, pull_request]
+permissions:
+  contents: read
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 jobs:
-  build-and-test:
-    name: Build and run tests
+  unit-tests:
+    name: Unit and screen tests, release build
     runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Build the Docker image
+        run: docker compose build
+
+      - name: Run the tests, build the release and compile the other flavors
+        run: >
+          docker compose run --rm -T android ./gradlew --parallel --continue --console=plain
+          :omniNotes:testFossDebugUnitTest :omniNotes:testAlphaDebugUnitTest
+          :omniNotes:assembleFossRelease
+          :omniNotes:compilePlayDebugJavaWithJavac :omniNotes:compileBetaDebugJavaWithJavac
+
+      - name: Check the permissions of the release APK
+        run: >
+          docker compose run --rm -T android bash -c
+          '.github/check-apk.sh omniNotes/build/outputs/apk/foss/release/*.apk'
+
+      - name: Upload test reports and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unit-tests
+          path: |
+            omniNotes/build/reports/tests
+            omniNotes/build/screenshots
+          retention-days: 14
+
+  emulator-tests:
+    name: Emulator tests (API ${{ matrix.api-level }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -15,19 +51,23 @@ jobs:
       GRADLE_OPTS: -Dorg.gradle.jvmargs="-XX:MaxMetaspaceSize=1g"
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
 
       - name: Setup JDK
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: 'temurin'
           java-version: '21'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-provider: basic
+          # Only the default branch saves the cache unless told otherwise
+          cache-read-only: ${{ github.ref != 'refs/heads/personal' }}
 
-      - name: Build all flavors to check the whole codebase compiles
-        run: ./gradlew assembleFossDebug assemblePlayDebug assembleAlphaDebug assembleBetaDebug --stacktrace
+      - name: Build the app and its tests
+        run: ./gradlew :omniNotes:assembleAlphaDebug :omniNotes:assembleAlphaDebugAndroidTest --stacktrace
 
       - name: Enable KVM group perms
         run: |
@@ -35,8 +75,8 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Run unit/instrumentation tests and coverage generation
-        uses: reactivecircus/android-emulator-runner@v2
+      - name: Run the emulator tests
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
@@ -47,20 +87,18 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: |
-            # Warm-up: install and precompile both tested flavors so the first instrumentation test does not time out on cold start
-            ./gradlew :omniNotes:installPlayDebug :omniNotes:installAlphaDebug --stacktrace
-            adb shell cmd package compile -m speed -f it.feio.android.omninotes || true
+            # Warm-up: install and precompile the app so the first test does not time out on cold start
+            ./gradlew :omniNotes:installAlphaDebug --stacktrace
             adb shell cmd package compile -m speed -f it.feio.android.omninotes.alpha || true
-            adb shell am start -W -n it.feio.android.omninotes/it.feio.android.omninotes.MainActivity || true
             adb shell am start -W -n it.feio.android.omninotes.alpha/it.feio.android.omninotes.MainActivity || true
             sleep 15
-            adb shell am force-stop it.feio.android.omninotes || true
             adb shell am force-stop it.feio.android.omninotes.alpha || true
-            ./gradlew -Pandroid.testInstrumentationRunnerArguments.notAnnotation=androidx.test.filters.FlakyTest,androidx.test.filters.LargeTest jacocoTestReport --stacktrace
+            ./gradlew -Pandroid.testInstrumentationRunnerArguments.notAnnotation=androidx.test.filters.FlakyTest,androidx.test.filters.LargeTest :omniNotes:connectedAlphaDebugAndroidTest --stacktrace
 
-      - name: SonarCloud static code and coverage analysis
-        if: matrix['api-level'] == 36
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: ./gradlew sonar -Dsonar.token="$SONAR_TOKEN"
+      - name: Upload test reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator-tests-api-${{ matrix.api-level }}
+          path: omniNotes/build/reports/androidTests
+          retention-days: 14
