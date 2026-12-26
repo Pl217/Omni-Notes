@@ -38,14 +38,17 @@ there is no quick way to reach the end. Small notes also open with a visible del
 **Likely cause:** every checklist row is created before anything is shown. All notes
 also fade in.
 
-- [ ] Test with 20, 100, 400 and 1,000 items that only the visible rows are created, and
+- [x] Test with 20, 100, 400 and 1,000 items that only the visible rows are created, and
       compare opening times before and after.
-- [ ] Shorten or remove the fade.
-- [ ] Create only the rows on screen (`RecyclerView`), in new files where possible.
-- [ ] Add jump to top/bottom and a draggable scrollbar.
+- [x] Shorten or remove the fade.
+- [x] Create only the rows on screen (`RecyclerView`), in new files where possible.
+- [x] Add jump to top/bottom and a draggable scrollbar.
 
-**Risk:** saving currently reads text back from every row on screen. The item list
-must become the source of truth first, or items could be lost.
+**Risk (handled):** saving used to read text back from every row on screen. The item list
+is now the source of truth, in the new `checklist` package.
+
+**Measured in the simulator:** 400 items went from about 1,650 ms to 100 ms, and 1,000 from
+3,640 ms to 107 ms. Length no longer matters. Not yet tried on an emulator or phone.
 
 **Done when:** a 400-item list opens at least 10 times faster than before in the same
 test, and add, edit, tick, reorder, delete, undo, rotate and save keep every item.
