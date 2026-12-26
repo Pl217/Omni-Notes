@@ -471,7 +471,7 @@ public class MainActivity extends BaseActivity implements
 
 
   /**
-   * Used to perform a quick text-only note saving (eg. Tasker+Pushbullet)
+   * Used to perform a quick text-only note saving (eg. from Tasker)
    */
   private void saveAndExit(Intent i) {
     Note note = new Note();

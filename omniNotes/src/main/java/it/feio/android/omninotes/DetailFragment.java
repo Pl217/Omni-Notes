@@ -117,7 +117,6 @@ import androidx.fragment.app.FragmentTransaction;
 import com.afollestad.materialdialogs.MaterialDialog;
 import com.neopixl.pixlui.components.edittext.EditText;
 import com.pixplicity.easyprefs.library.Prefs;
-import com.pushbullet.android.extension.MessagingExtension;
 import de.greenrobot.event.EventBus;
 import de.keyboardsurfer.android.widget.crouton.Style;
 import it.feio.android.checklistview.exceptions.ViewNotSupportedException;
@@ -128,7 +127,6 @@ import it.feio.android.checklistview.models.ChecklistManager;
 import it.feio.android.omninotes.async.AttachmentTask;
 import it.feio.android.omninotes.async.ReverseGeocodeTask;
 import it.feio.android.omninotes.async.bus.NotesUpdatedEvent;
-import it.feio.android.omninotes.async.bus.PushbulletReplyEvent;
 import it.feio.android.omninotes.async.bus.SwitchFragmentEvent;
 import it.feio.android.omninotes.async.notes.NoteProcessorDelete;
 import it.feio.android.omninotes.async.notes.SaveNoteTask;
@@ -1406,10 +1404,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
     // Time
     android.widget.TextView timeStampSelection = layout.findViewById(R.id.timestamp);
     timeStampSelection.setOnClickListener(new AttachmentOnClickListener());
-    // Desktop note with PushBullet
-    android.widget.TextView pushbulletSelection = layout.findViewById(R.id.pushbullet);
-    pushbulletSelection.setVisibility(View.VISIBLE);
-    pushbulletSelection.setOnClickListener(new AttachmentOnClickListener());
   }
 
   private void takePhoto() {
@@ -2329,12 +2323,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
     startActivityForResult(filesIntent, FILES);
   }
 
-  public void onEventMainThread(PushbulletReplyEvent pushbulletReplyEvent) {
-    String text =
-        getNoteContent() + System.getProperty("line.separator") + pushbulletReplyEvent.getMessage();
-    binding.fragmentDetailContent.detailContent.setText(text);
-  }
-
   public void onEvent(NotesUpdatedEvent event) {
     if (!activityPausing) {
       deleteMergedNotes(mergedNotesIds);
@@ -2388,13 +2376,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
           break;
         case R.id.timestamp:
           addTimestamp();
-          break;
-        case R.id.pushbullet:
-          MessagingExtension.mirrorMessage(mainActivity, getString(R.string.app_name),
-              getString(R.string.pushbullet),
-              getNoteContent(), BitmapFactory.decodeResource(getResources(),
-                  R.drawable.ic_stat_literal_icon),
-              null, 0);
           break;
         default:
           LogDelegate.e("Wrong element choosen: " + v.getId());

@@ -64,7 +64,7 @@ public interface ConstantsBase {
   String ACTION_MERGE = "action_merge";
   String ACTION_FAB_TAKE_PHOTO = "action_fab_take_photo";
   /**
-   * Used to quickly add a note, save, and perform backPress (eg. Tasker+Pushbullet) *
+   * Used to quickly add a note, save, and perform backPress (eg. from Tasker) *
    */
   String ACTION_SEND_AND_EXIT = "action_send_and_exit";
   String ACTION_SEARCH_UNCOMPLETE_CHECKLISTS = "action_search_uncomplete_checklists";
