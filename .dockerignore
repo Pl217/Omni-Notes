@@ -1,0 +1,2 @@
+# The image holds only tools; the source is mounted at run time.
+*
