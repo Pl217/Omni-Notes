@@ -93,7 +93,6 @@ public interface ConstantsBase {
   String PREF_SNOOZE_DEFAULT = "10";
   String PREF_TOUR_COMPLETE = "pref_tour_complete";
   String PREF_ENABLE_SWIPE = "settings_enable_swipe";
-  String PREF_SEND_ANALYTICS = "settings_send_analytics";
   String PREF_PRETTIFIED_DATES = "settings_prettified_dates";
   String PREF_ENABLE_AUTOBACKUP = "settings_enable_autobackup";
   String PREF_ENABLE_FILE_LOGGING = "settings_enable_file_logging";

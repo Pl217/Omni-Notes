@@ -30,7 +30,6 @@ import android.net.Uri;
 import android.os.Environment;
 import android.os.StatFs;
 import android.provider.MediaStore;
-import android.text.TextUtils;
 import android.webkit.MimeTypeMap;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
@@ -45,7 +44,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.URL;
 import java.security.InvalidParameterException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -440,28 +438,6 @@ public class StorageHelper {
       mAttachment.setSize(f.length());
     }
     return mAttachment;
-  }
-
-
-  /**
-   * Creates new attachment from web content
-   */
-  public static File createNewAttachmentFileFromHttp(Context mContext, String url)
-      throws IOException {
-    if (TextUtils.isEmpty(url)) {
-      return null;
-    }
-    return getFromHttp(url, createNewAttachmentFile(mContext, FileHelper.getFileExtension(url)));
-  }
-
-
-  /**
-   * Retrieves a file from its web url
-   */
-  public static File getFromHttp(String url, File file) throws IOException {
-    URL imageUrl = new URL(url);
-    FileUtils.copyURLToFile(imageUrl, file);
-    return file;
   }
 
 }
