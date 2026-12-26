@@ -86,7 +86,6 @@ public class StatsActivity extends Activity {
         .setText(String.valueOf(mStats.getSketches()));
     ((TextView) findViewById(R.id.stat_attachments_files))
         .setText(String.valueOf(mStats.getFiles()));
-    ((TextView) findViewById(R.id.stat_locations)).setText(String.valueOf(mStats.getLocation()));
 
     ((TextView) findViewById(R.id.stat_words)).setText(String.valueOf(mStats.getWords()));
     ((TextView) findViewById(R.id.stat_words_max)).setText(String.valueOf(mStats.getWordsMax()));

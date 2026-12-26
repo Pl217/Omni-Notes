@@ -117,11 +117,6 @@ public class NoteAdapter extends RecyclerView.Adapter<NoteViewHolder> {
   private void initIcons(Note note, NoteViewHolder holder) {
     // Evaluates the archived state...
     holder.archiveIcon.setVisibility(note.isArchived() ? View.VISIBLE : View.GONE);
-    // ...the location
-    holder.locationIcon
-        .setVisibility(note.getLongitude() != null && note.getLongitude() != 0 ? View.VISIBLE :
-            View.GONE);
-
     // ...the presence of an alarm
     holder.alarmIcon.setVisibility(note.getAlarm() != null ? View.VISIBLE : View.GONE);
     // ...the locked with password state

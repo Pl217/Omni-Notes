@@ -55,7 +55,7 @@ public class PermissionsHelper {
    * Requests a set of permissions.
    *
    * @param anyGranted true when the requested permissions are alternatives and a single granted
-   *                   permission is enough to proceed (e.g. fine OR coarse location)
+   *                   permission is enough to proceed
    */
   public static void requestPermissions(Fragment fragment, String[] permissions,
       int rationaleDescription, View messageView,

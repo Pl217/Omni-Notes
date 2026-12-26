@@ -99,14 +99,6 @@
           android:visibility="gone" />
 
         <ImageView
-          android:id="@+id/locationIcon"
-          android:layout_width="15dp"
-          android:layout_height="15dp"
-          android:layout_gravity="bottom|end"
-          android:src="@drawable/ic_pin_drop_black_18dp"
-          android:visibility="gone" />
-
-        <ImageView
           android:id="@+id/archivedIcon"
           android:layout_width="15dp"
           android:layout_height="15dp"

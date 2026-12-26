@@ -17,7 +17,6 @@
 
 package it.feio.android.omninotes.testutils;
 
-import static android.Manifest.permission.ACCESS_COARSE_LOCATION;
 import static android.Manifest.permission.POST_NOTIFICATIONS;
 import static android.Manifest.permission.READ_EXTERNAL_STORAGE;
 import static android.Manifest.permission.RECORD_AUDIO;
@@ -106,7 +105,7 @@ public class BaseAndroidTestCase {
    */
   private static GrantPermissionRule buildGrantPermissionRule() {
     var permissions = new ArrayList<>(Arrays.asList(
-        android.Manifest.permission.CAMERA, ACCESS_COARSE_LOCATION, RECORD_AUDIO));
+        android.Manifest.permission.CAMERA, RECORD_AUDIO));
     if (BuildHelper.isBelowOrEqual(VERSION_CODES.S_V2)) {
       permissions.add(READ_EXTERNAL_STORAGE);
     }

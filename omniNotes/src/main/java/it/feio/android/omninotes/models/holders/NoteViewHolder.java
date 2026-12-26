@@ -38,7 +38,6 @@ public class NoteViewHolder extends ViewHolder {
   public TextView date;
 
   public ImageView archiveIcon;
-  public ImageView locationIcon;
   public ImageView alarmIcon;
   public ImageView lockedIcon;
   @Nullable
@@ -58,7 +57,6 @@ public class NoteViewHolder extends ViewHolder {
       content = binding.noteContent;
       date = binding.noteDate;
       archiveIcon = binding.archivedIcon;
-      locationIcon = binding.locationIcon;
       alarmIcon = binding.alarmIcon;
       lockedIcon = binding.lockedIcon;
       attachmentThumbnail = binding.attachmentThumbnail;
@@ -73,7 +71,6 @@ public class NoteViewHolder extends ViewHolder {
       content = binding.noteContent;
       date = binding.noteDate;
       archiveIcon = binding.archivedIcon;
-      locationIcon = binding.locationIcon;
       alarmIcon = binding.alarmIcon;
       lockedIcon = binding.lockedIcon;
       attachmentIcon = binding.attachmentIcon;

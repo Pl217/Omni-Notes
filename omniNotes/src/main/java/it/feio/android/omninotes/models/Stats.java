@@ -28,7 +28,6 @@ public class Stats extends StatsSingleNote {
   private int notesMasked;
   private int categories;
 
-  private int location;
 
   private int wordsMax;
   private int wordsAvg;
@@ -197,21 +196,9 @@ public class Stats extends StatsSingleNote {
     this.charsAvg = charsAvg;
   }
 
-
-  public int getLocation() {
-    return location;
-  }
-
-
-  public void setLocation(int location) {
-    this.location = location;
-  }
-
-
   public long getUsageTime() {
     return usageTime;
   }
-
 
   public void setUsageTime(long usageTime) {
     this.usageTime = usageTime;

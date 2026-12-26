@@ -376,27 +376,6 @@
         android:gravity="end"
         android:paddingEnd="7dp"
         android:paddingStart="7dp"
-        android:text="@string/stats_locations"
-        android:textStyle="bold"></TextView>
-
-      <TextView
-        android:id="@+id/stat_locations"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"></TextView>
-    </TableRow>
-
-    <TableRow
-      android:layout_width="wrap_content"
-      android:layout_height="wrap_content"
-      android:gravity="center_horizontal"
-      android:paddingBottom="2dp">
-
-      <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="end"
-        android:paddingEnd="7dp"
-        android:paddingStart="7dp"
         android:text="@string/stats_words"
         android:textStyle="bold"></TextView>
 

@@ -54,7 +54,6 @@ import static it.feio.android.omninotes.utils.ConstantsBase.MIME_TYPE_SKETCH_EXT
 import static it.feio.android.omninotes.utils.ConstantsBase.MIME_TYPE_VIDEO;
 import static it.feio.android.omninotes.utils.ConstantsBase.MIME_TYPE_VIDEO_EXT;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_ATTACHMENTS_ON_BOTTOM;
-import static it.feio.android.omninotes.utils.ConstantsBase.PREF_AUTO_LOCATION;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_COLORS_APP_DEFAULT;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_KEEP_CHECKED;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_KEEP_CHECKMARKS;
@@ -81,8 +80,6 @@ import android.graphics.Color;
 import android.graphics.Point;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
-import android.location.Address;
-import android.location.Location;
 import android.media.MediaPlayer;
 import android.media.MediaRecorder;
 import android.media.ThumbnailUtils;
@@ -125,7 +122,6 @@ import it.feio.android.checklistview.models.CheckListView;
 import it.feio.android.checklistview.models.CheckListViewItem;
 import it.feio.android.checklistview.models.ChecklistManager;
 import it.feio.android.omninotes.async.AttachmentTask;
-import it.feio.android.omninotes.async.ReverseGeocodeTask;
 import it.feio.android.omninotes.async.bus.NotesUpdatedEvent;
 import it.feio.android.omninotes.async.bus.SwitchFragmentEvent;
 import it.feio.android.omninotes.async.notes.NoteProcessorDelete;
@@ -143,8 +139,6 @@ import it.feio.android.omninotes.helpers.PermissionsHelper;
 import it.feio.android.omninotes.helpers.TagOpenerHelper;
 import it.feio.android.omninotes.helpers.date.DateHelper;
 import it.feio.android.omninotes.helpers.date.RecurrenceHelper;
-import it.feio.android.omninotes.helpers.location.GeocodeHelper;
-import it.feio.android.omninotes.helpers.location.LocationProviderFactory;
 import it.feio.android.omninotes.helpers.notifications.NotificationChannels.NotificationChannelNames;
 import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Attachment;
@@ -156,13 +150,11 @@ import it.feio.android.omninotes.models.Tag;
 import it.feio.android.omninotes.models.adapters.AttachmentAdapter;
 import it.feio.android.omninotes.models.adapters.CategoryRecyclerViewAdapter;
 import it.feio.android.omninotes.models.listeners.OnAttachingFileListener;
-import it.feio.android.omninotes.models.listeners.OnGeoUtilResultListener;
 import it.feio.android.omninotes.models.listeners.OnReminderPickedListener;
 import it.feio.android.omninotes.models.listeners.RecyclerViewItemClickSupport;
 import it.feio.android.omninotes.models.views.ExpandableHeightGridView;
 import it.feio.android.omninotes.utils.AlphaManager;
 import it.feio.android.omninotes.utils.BitmapHelper;
-import it.feio.android.omninotes.utils.Constants;
 import it.feio.android.omninotes.utils.Display;
 import it.feio.android.omninotes.utils.FileHelper;
 import it.feio.android.omninotes.utils.FileProviderHelper;
@@ -193,8 +185,7 @@ import org.apache.commons.collections4.CollectionUtils;
 
 public class DetailFragment extends BaseFragment implements OnReminderPickedListener,
     OnTouchListener,
-    OnAttachingFileListener, TextWatcher, CheckListChangedListener,
-    OnGeoUtilResultListener {
+    OnAttachingFileListener, TextWatcher, CheckListChangedListener {
 
   private static final int TAKE_PHOTO = 1;
   private static final int TAKE_VIDEO = 2;
@@ -658,7 +649,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
 
     initViewContent();
 
-    initViewLocation();
 
     initViewAttachments();
 
@@ -716,59 +706,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
           .setImageResource(R.drawable.ic_alarm_add_black_18dp);
       binding.fragmentDetailContent.datetime.setText(reminderString);
     }
-  }
-
-  private void initViewLocation() {
-    var detailFragment = this;
-
-    if (isNoteLocationValid()) {
-      String address = noteTmp.getAddress();
-      if (TextUtils.isEmpty(address)) {
-        // No address is stored for notes saved with coordinates only
-        address = noteTmp.getLatitude() + ", " + noteTmp.getLongitude();
-      }
-      binding.fragmentDetailContent.location.setText(address);
-      binding.fragmentDetailContent.location.setVisibility(View.VISIBLE);
-    }
-
-    // Automatic location insertion
-    if (Prefs.getBoolean(PREF_AUTO_LOCATION, false) && noteTmp.get_id() == null) {
-      getLocation(detailFragment);
-    }
-
-    binding.fragmentDetailContent.location.setOnClickListener(v -> {
-      String uriString = "geo:" + noteTmp.getLatitude() + ',' + noteTmp.getLongitude()
-          + "?q=" + noteTmp.getLatitude() + ',' + noteTmp.getLongitude();
-      Intent locationIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(uriString));
-      if (!IntentChecker.isAvailable(mainActivity, locationIntent, null)) {
-        uriString = String.format(Constants.MAPS_API, noteTmp.getLatitude(), noteTmp
-            .getLongitude());
-        locationIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(uriString));
-      }
-      startActivity(locationIntent);
-    });
-    binding.fragmentDetailContent.location.setOnLongClickListener(v -> {
-      MaterialDialog.Builder builder = new MaterialDialog.Builder(mainActivity);
-      builder.content(R.string.remove_location);
-      builder.positiveText(R.string.ok);
-      builder.onPositive((dialog, which) -> {
-        noteTmp.setLatitude("");
-        noteTmp.setLongitude("");
-        fade(binding.fragmentDetailContent.location, false);
-      });
-      MaterialDialog dialog = builder.build();
-      dialog.show();
-      return true;
-    });
-  }
-
-  private void getLocation(OnGeoUtilResultListener onGeoUtilResultListener) {
-    PermissionsHelper
-        .requestPermissions(this, new String[]{Manifest.permission.ACCESS_FINE_LOCATION,
-                Manifest.permission.ACCESS_COARSE_LOCATION}, R.string
-                .permission_coarse_location, binding.snackbarPlaceholder,
-            () -> LocationProviderFactory.getProvider().getLocation(onGeoUtilResultListener),
-            true);
   }
 
   private void initViewAttachments() {
@@ -999,89 +936,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
           view.setBackgroundColor(Color.parseColor("#00000000"));
         }
       }
-    }
-  }
-
-  private void displayLocationDialog() {
-    getLocation(this);
-  }
-
-  @Override
-  public void onLocationRetrieved(Location location) {
-    if (!isAdded()) {
-      return;
-    }
-    if (location == null) {
-      mainActivity.showMessage(R.string.location_not_found, ONStyle.ALERT);
-    }
-    if (location != null) {
-      noteTmp.setLatitude(location.getLatitude());
-      noteTmp.setLongitude(location.getLongitude());
-      if (!TextUtils.isEmpty(noteTmp.getAddress())) {
-        binding.fragmentDetailContent.location.setVisibility(View.VISIBLE);
-        binding.fragmentDetailContent.location.setText(noteTmp.getAddress());
-      } else {
-        // Address lookup is done in background to avoid blocking the UI thread
-        new ReverseGeocodeTask(this::onAddressResolved, location.getLatitude(),
-            location.getLongitude())
-            .executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR);
-      }
-    }
-  }
-
-  @Override
-  public void onLocationUnavailable(Exception e) {
-    if (!isAdded()) {
-      return;
-    }
-    var message = e != null && e.getMessage() != null ? ": " + e.getMessage() : "";
-    mainActivity.showMessage(getString(R.string.location_not_found) + message, ONStyle.ALERT);
-  }
-
-  public void onLocationNotEnabled() {
-    if (!isAdded()) {
-      return;
-    }
-    mainActivity.showMessage(R.string.location_not_enabled, ONStyle.ALERT);
-  }
-
-  @Override
-  public void onAddressResolved(String address) {
-    if (!isAdded()) {
-      return;
-    }
-    if (TextUtils.isEmpty(address)) {
-      if (!isNoteLocationValid()) {
-        mainActivity.showMessage(R.string.location_not_found, ONStyle.ALERT);
-        return;
-      }
-      address = noteTmp.getLatitude() + ", " + noteTmp.getLongitude();
-    }
-    if (!GeocodeHelper.areCoordinates(address)) {
-      noteTmp.setAddress(address);
-    }
-    binding.fragmentDetailContent.location.setVisibility(View.VISIBLE);
-    binding.fragmentDetailContent.location.setText(address);
-    fade(binding.fragmentDetailContent.location, true);
-  }
-
-  @Override
-  public void onCoordinatesUnresolved(Exception e) {
-    var message = e != null && e.getMessage() != null ? ": " + e.getMessage() : "";
-    mainActivity.showMessage(getString(R.string.location_not_found) + message, ONStyle.ALERT);
-  }
-
-  @Override
-  public void onCoordinatesResolved(Address address) {
-    if (address != null) {
-      noteTmp.setLatitude(address.getLatitude());
-      noteTmp.setLongitude(address.getLongitude());
-      noteTmp.setAddress(address.getAddressLine(0));
-      binding.fragmentDetailContent.location.setVisibility(View.VISIBLE);
-      binding.fragmentDetailContent.location.setText(address.getAddressLine(0));
-      fade(binding.fragmentDetailContent.location, true);
-    } else {
-      mainActivity.showMessage(R.string.location_not_found, ONStyle.ALERT);
     }
   }
 
@@ -1398,9 +1252,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
     // Sketch
     android.widget.TextView sketchSelection = layout.findViewById(R.id.sketch);
     sketchSelection.setOnClickListener(new AttachmentOnClickListener());
-    // Location
-    android.widget.TextView locationSelection = layout.findViewById(R.id.location);
-    locationSelection.setOnClickListener(new AttachmentOnClickListener());
     // Time
     android.widget.TextView timeStampSelection = layout.findViewById(R.id.timestamp);
     timeStampSelection.setOnClickListener(new AttachmentOnClickListener());
@@ -1704,10 +1555,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
    * Checks if nothing is changed to avoid committing if possible (check)
    */
   private boolean saveNotNeeded() {
-    if (noteTmp.get_id() == null && Prefs.getBoolean(PREF_AUTO_LOCATION, false)) {
-      note.setLatitude(noteTmp.getLatitude());
-      note.setLongitude(noteTmp.getLongitude());
-    }
     return !noteTmp.isChanged(note) || isNoteLockedAndUnverified();
   }
 
@@ -2307,13 +2154,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
     return note;
   }
 
-  private boolean isNoteLocationValid() {
-    return noteTmp.getLatitude() != null
-        && noteTmp.getLatitude() != 0
-        && noteTmp.getLongitude() != null
-        && noteTmp.getLongitude() != 0;
-  }
-
   public void startGetContentAction() {
     Intent filesIntent;
     filesIntent = new Intent(Intent.ACTION_GET_CONTENT);
@@ -2370,9 +2210,6 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
           break;
         case R.id.sketch:
           takeSketch(null);
-          break;
-        case R.id.location:
-          displayLocationDialog();
           break;
         case R.id.timestamp:
           addTimestamp();

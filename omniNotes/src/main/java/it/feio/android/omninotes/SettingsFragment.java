@@ -20,7 +20,6 @@ import static android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI;
 import static android.provider.Settings.System.DEFAULT_NOTIFICATION_URI;
 import static it.feio.android.omninotes.utils.ConstantsBase.DATABASE_NAME;
 import static it.feio.android.omninotes.utils.ConstantsBase.DATE_FORMAT_EXPORT;
-import static it.feio.android.omninotes.utils.ConstantsBase.PREF_AUTO_LOCATION;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_BACKUP_FOLDER_URI;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_COLORS_APP_DEFAULT;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_ENABLE_FILE_LOGGING;
@@ -289,12 +288,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     final SwitchPreference showUncategorized = findPreference(PREF_SHOW_UNCATEGORIZED);
     if (showUncategorized != null) {
       showUncategorized.setOnPreferenceChangeListener((preference, newValue) -> true);
-    }
-
-    // Show Automatically adds location to new notes
-    final SwitchPreference autoLocation = findPreference(PREF_AUTO_LOCATION);
-    if (autoLocation != null) {
-      autoLocation.setOnPreferenceChangeListener((preference, newValue) -> true);
     }
 
     // Maximum video attachment size

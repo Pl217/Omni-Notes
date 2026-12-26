@@ -394,25 +394,21 @@ public class DbHelper extends SQLiteOpenHelper {
 
   }
 
-
   public List<Note> getNotesActive() {
     String whereCondition =
         " WHERE " + KEY_ARCHIVED + " IS NOT 1 AND " + KEY_TRASHED + " IS NOT 1 ";
     return getNotes(whereCondition, true);
   }
 
-
   public List<Note> getNotesArchived() {
     String whereCondition = " WHERE " + KEY_ARCHIVED + " = 1 AND " + KEY_TRASHED + " IS NOT 1 ";
     return getNotes(whereCondition, true);
   }
 
-
   public List<Note> getNotesTrashed() {
     String whereCondition = " WHERE " + KEY_TRASHED + " = 1 ";
     return getNotes(whereCondition, true);
   }
-
 
   public List<Note> getNotesUncategorized() {
     String whereCondition = " WHERE "
@@ -420,14 +416,6 @@ public class DbHelper extends SQLiteOpenHelper {
         + "AND " + KEY_TRASHED + " IS NOT 1";
     return getNotes(whereCondition, true);
   }
-
-
-  public List<Note> getNotesWithLocation() {
-    String whereCondition = " WHERE " + KEY_LONGITUDE + " IS NOT NULL "
-        + "AND " + KEY_LONGITUDE + " != 0 ";
-    return getNotes(whereCondition, true);
-  }
-
 
   /**
    * Common method for notes retrieval. It accepts a query to perform and returns matching records.
@@ -1030,7 +1018,6 @@ public class DbHelper extends SQLiteOpenHelper {
     int checklists = 0;
     int notesMasked = 0;
     int tags = 0;
-    int locations = 0;
     int totalWords = 0;
     int totalChars = 0;
     int maxWords = 0;
@@ -1062,9 +1049,6 @@ public class DbHelper extends SQLiteOpenHelper {
         notesMasked++;
       }
       tags += TagsHelper.retrieveTags(note).size();
-      if (note.getLongitude() != null && note.getLongitude() != 0) {
-        locations++;
-      }
       words = NotesHelper.getWords(note);
       chars = NotesHelper.getChars(note);
       if (words > maxWords) {
@@ -1084,7 +1068,6 @@ public class DbHelper extends SQLiteOpenHelper {
     mStats.setNotesChecklist(checklists);
     mStats.setNotesMasked(notesMasked);
     mStats.setTags(tags);
-    mStats.setLocation(locations);
     avgWords = totalWords / (!notes.isEmpty() ? notes.size() : 1);
     avgChars = totalChars / (!notes.isEmpty() ? notes.size() : 1);
 
