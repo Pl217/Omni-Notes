@@ -1,0 +1,120 @@
+# Fork plan
+
+What this fork changes compared with [Omni-Notes](https://github.com/federicoiosue/Omni-Notes),
+why, and how each change is checked. Changes are not aimed at upstream PRs, but
+upstream releases are merged in regularly, so keep edits to existing files small.
+
+Status: test tooling is set up. No app behaviour has changed yet.
+
+## 1. Fork basics
+
+- [ ] Own application ID, app name and signing key, so it installs beside the official app.
+- [x] Build and test tooling in Docker, with screen tests that need no emulator.
+- [ ] GitHub Actions: test every push; build, sign and publish an APK on a version tag.
+- [ ] Drop the SonarCloud step, which needs the upstream maintainer's token.
+
+## 2. Bug: white screen after going back too early
+
+**Problem:** pressing back (toolbar or phone) while a note is opening leaves a
+permanent white screen.
+
+**Cause** (reproduced in `OpenNoteScreenTest`): tapping a note grows a
+coloured overlay, `expanded_image`, over the whole list, and nothing hides it again.
+Normally the list is rebuilt on return, which removes it. Going back during the
+400 ms fade reuses the old list, with the overlay still covering it. Slow notes block
+the main thread, so an early back press is handled right after the note opens, inside
+that window.
+
+- [x] Add a test that goes back immediately after opening a note, and see it fail.
+- [ ] Enable that test, which is skipped until the bug is fixed.
+- [ ] Remove the zoom overlay, or at least reset it and the tapped row on return.
+
+**Done when:** the test passes, and repeated fast open/back always shows the list.
+
+## 3. Slow opening and scrolling
+
+**Problem:** a 400-item checklist takes 4-5 seconds to open, scrolling is jerky, and
+there is no quick way to reach the end. Small notes also open with a visible delay.
+
+**Likely cause:** every checklist row is created before anything is shown. All notes
+also wait for a 110 ms zoom, then fade in.
+
+- [ ] Test with 20, 100, 400 and 1,000 items that only the visible rows are created, and
+      compare opening times before and after.
+- [ ] Remove the zoom and shorten or remove the fade.
+- [ ] Create only the rows on screen (`RecyclerView`), in new files where possible.
+- [ ] Add jump to top/bottom and a draggable scrollbar.
+
+**Risk:** saving currently reads text back from every row on screen. The item list
+must become the source of truth first, or items could be lost.
+
+**Done when:** a 400-item list opens at least 10 times faster than before in the same
+test, and add, edit, tick, reorder, delete, undo, rotate and save keep every item.
+
+## 4. Search inside an opened result
+
+Search stays global. Opening a result shows the note in a search view:
+
+- [ ] All matches highlighted, the current one more strongly, and the first scrolled into view.
+- [ ] Bar with the search term, a counter such as "3 of 12", previous, next and close.
+- [ ] Close shows the normal note at the same place. Back returns to the results.
+- [ ] Works for text notes, checklists and titles.
+- [ ] Notes opened any other way, including from tag and "uncompleted checklists"
+      filters, open normally.
+
+The search view is read-only, so highlights can never be saved into a note. Close it to
+edit or tick items.
+
+**Also fix:** search runs on stored text, where checklist items start with `[x] ` or
+`[ ] `. Searching for "x" therefore returns lists with no visible match. SQLite's
+`LIKE` also ignores case only for A-Z, so "č" does not find "Č".
+
+## 5. No crash reporting, internet, location or cloud backup
+
+- [ ] Remove ACRA, its setting and its build properties. Today it is what adds the
+      internet permission.
+- [ ] Remove the unused HTTP download code in `StorageHelper`.
+- [ ] Remove Pushbullet: library, menu entry, service and permissions.
+- [ ] Explicitly strip `INTERNET` in the manifest, so a library cannot add it back.
+- [ ] Remove location: menu entry, automatic location setting, address lookup, map links
+      and permissions. Keep the database columns and any data already stored.
+- [ ] Turn off Android backup (`allowBackup`), including phone-to-phone transfer. The
+      app's own backups stay.
+- [ ] CI check that fails if the final APK requests `INTERNET` or location access.
+
+Links in notes still open in the browser. That is the browser's internet access.
+
+## Testing
+
+No real phone is used, only made-up notes.
+
+- **Here:** Robolectric runs the real screens in Docker and saves screenshots to
+  `omniNotes/build/screenshots`. Good for layout, behaviour and timing bugs; it cannot
+  judge real speed or smoothness.
+- **Before a release:** the emulator tests run in GitHub Actions.
+
+```bash
+# Build the app
+docker compose run --rm android ./gradlew :omniNotes:assembleFossDebug
+# All unit and screen tests
+docker compose run --rm android ./gradlew :omniNotes:testFossDebugUnitTest
+# Screen tests only
+docker compose run --rm android ./gradlew :omniNotes:testFossDebugUnitTest --tests '*screens*'
+```
+
+## Order
+
+1. Fork basics
+2. White-screen bug
+3. Crash reporting, internet, location and cloud backup removal
+4. Checklist performance and quick scrolling
+5. Search view, which builds on the new checklist scrolling
+
+## Keeping up with upstream
+
+- `develop` mirrors upstream; `personal` holds this fork's work.
+- Merge upstream releases into `personal`, then run all tests and the checklist
+  data-safety checks before releasing.
+- Look closely at upstream changes to `DetailFragment`, checklists, search, the
+  database and the manifest.
+- Avoid database format changes, so notes can move back to the official app.
