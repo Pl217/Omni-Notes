@@ -19,26 +19,29 @@ package it.feio.android.omninotes.screens;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.graphics.Bitmap;
 import android.view.View;
+import androidx.appcompat.widget.Toolbar;
 import it.feio.android.checklistview.models.CheckListView;
 import it.feio.android.omninotes.R;
 import java.io.IOException;
-import org.junit.Ignore;
 import org.junit.Test;
 
 public class OpenNoteScreenTest extends BaseScreenTest {
 
-  private static final long LONGER_THAN_ANY_ANIMATION = 2_000;
+  /** Also outlasts the message shown when an empty note is discarded. */
+  private static final long LONGER_THAN_ANY_ANIMATION = 6_000;
+
+  private Bitmap listBefore;
+  private View listScreen;
 
   @Test
   public void checklistOpensWithEveryItem() throws IOException {
     saveNote("Groceries", "[ ] Milk\n[x] Bread\n[ ] Čokolada", true);
     openApp();
-    screenshot("list");
 
     tapFirstNote();
     advance(LONGER_THAN_ANY_ANIMATION);
@@ -51,44 +54,114 @@ public class OpenNoteScreenTest extends BaseScreenTest {
 
   @Test
   public void backAfterNoteHasOpenedShowsList() throws IOException {
-    saveNote("Small note", "Some text", false);
-    openApp();
-    View listScreen = activity.findViewById(R.id.list_root);
+    openAppWithSmallNote();
     tapFirstNote();
     advance(LONGER_THAN_ANY_ANIMATION);
     assertFalse("The list must have faded out", listScreen.isAttachedToWindow());
 
     pressBack();
 
-    assertListIsUsable("back-after-opening");
+    assertListLooksAsBefore("back-after-opening");
   }
 
-  @Ignore("Known bug, see FORK_PLAN.md section 2: remove this line when fixing it")
   @Test
-  public void backWhileNoteIsOpeningShowsList() throws IOException {
-    saveNote("Small note", "Some text", false);
-    openApp();
-    View listScreen = activity.findViewById(R.id.list_root);
+  public void backAtOnceShowsList() throws IOException {
+    backWhileOpening(0);
+  }
+
+  @Test
+  public void backEarlyInFadeShowsList() throws IOException {
+    backWhileOpening(100);
+  }
+
+  @Test
+  public void backLateInFadeShowsList() throws IOException {
+    backWhileOpening(300);
+  }
+
+  @Test
+  public void toolbarArrowWhileNoteIsOpeningShowsList() throws IOException {
+    openAppWithSmallNote();
     tapFirstNote();
     advance(100);
-    assertTrue("The list must still be fading out", listScreen.isAttachedToWindow());
+    assertListIsFading();
+
+    Toolbar toolbar = activity.findViewById(R.id.toolbar);
+    for (int i = 0; i < toolbar.getChildCount(); i++) {
+      View child = toolbar.getChildAt(i);
+      if (child instanceof android.widget.ImageButton) {
+        child.performClick();
+      }
+    }
+
+    assertListLooksAsBefore("arrow-while-opening");
+  }
+
+  @Test
+  public void backWhileNewNoteIsOpeningShowsList() throws IOException {
+    openAppWithSmallNote();
+    activity.findViewById(R.id.fab_expand_menu_button).performLongClick();
+    waitUntil("the new note is created", () -> activity.findViewById(R.id.detail_root) != null);
+    advance(100);
+    assertListIsFading();
 
     pressBack();
 
-    assertListIsUsable("back-while-opening");
+    assertListLooksAsBefore("back-while-new-note-opening");
   }
 
-  private void assertListIsUsable(String screenshotName) throws IOException {
+  @Test
+  public void noteOpensNormallyAfterGoingBackRepeatedly() throws IOException {
+    openAppWithSmallNote();
+    for (int i = 0; i < 5; i++) {
+      tapFirstNote();
+      advance(100);
+      pressBack();
+      waitUntil("the note is closed", () -> activity.findViewById(R.id.detail_root) == null);
+      waitUntil("the list is loaded", this::isRowTextLoaded);
+    }
+    assertListLooksAsBefore("back-repeatedly");
+
+    tapFirstNote();
+    advance(LONGER_THAN_ANY_ANIMATION);
+
+    assertEquals("Some text",
+        ((android.widget.EditText) activity.findViewById(R.id.detail_content)).getText()
+            .toString());
+  }
+
+  private void backWhileOpening(long millisAfterOpening) throws IOException {
+    openAppWithSmallNote();
+    tapFirstNote();
+    advance(millisAfterOpening);
+    assertListIsFading();
+
+    pressBack();
+
+    assertListLooksAsBefore("back-while-opening-" + millisAfterOpening);
+  }
+
+  private void openAppWithSmallNote() throws IOException {
+    saveNote("Small note", "Some text", false);
+    openApp();
+    advance(LONGER_THAN_ANY_ANIMATION);
+    listBefore = screenshot("list");
+    listScreen = activity.findViewById(R.id.list_root);
+  }
+
+  /** Without this, a test could pass because the animation it is about had already finished. */
+  private void assertListIsFading() {
+    assertTrue("The list must still be fading out", listScreen.isAttachedToWindow());
+  }
+
+  private void assertListLooksAsBefore(String screenshotName) throws IOException {
     advance(LONGER_THAN_ANY_ANIMATION);
     waitUntil("the list is loaded", this::isRowTextLoaded);
     advance(LONGER_THAN_ANY_ANIMATION);
-    screenshot(screenshotName);
+    Bitmap listAfter = screenshot(screenshotName);
 
     assertNull("The note must be closed", activity.findViewById(R.id.detail_root));
-    View overlay = activity.findViewById(R.id.expanded_image);
-    assertNotNull(overlay);
-    boolean covered = overlay.getVisibility() == View.VISIBLE && overlay.getBackground() != null;
-    assertFalse("The zoom overlay must not cover the list", covered);
-    assertEquals("The tapped row must be visible", 1f, listRow(0).getAlpha(), 0f);
+    assertTrue("The list must look as it did before, see " + screenshotName + ".png",
+        listAfter.sameAs(listBefore));
   }
 }

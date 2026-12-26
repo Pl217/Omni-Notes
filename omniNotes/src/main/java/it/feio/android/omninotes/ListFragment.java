@@ -41,15 +41,11 @@ import static it.feio.android.omninotes.utils.ConstantsBase.PREF_SORTING_COLUMN;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_WIDGET_PREFIX;
 import static it.feio.android.omninotes.utils.Navigation.checkNavigation;
 
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.SearchManager;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.Color;
 import android.graphics.drawable.AnimationDrawable;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -66,7 +62,6 @@ import android.view.SubMenu;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
@@ -121,7 +116,6 @@ import it.feio.android.omninotes.utils.ReminderHelper;
 import it.feio.android.omninotes.utils.TagsHelper;
 import it.feio.android.omninotes.utils.TextHelper;
 import it.feio.android.pixlui.links.UrlCompleter;
-import it.feio.android.simplegallery.util.BitmapUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -263,21 +257,20 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
     fab = new Fab(binding.fab.getRoot(), binding.list,
         Prefs.getBoolean(PREF_FAB_EXPANSION_BEHAVIOR, false));
     fab.setOnFabItemClickedListener(id -> {
-      View v = mainActivity.findViewById(id);
       switch (id) {
         case R.id.fab_camera:
           Intent i = mainActivity.getIntent();
           i.setAction(ACTION_FAB_TAKE_PHOTO);
           mainActivity.setIntent(i);
-          editNote(new Note(), v);
+          editNote(new Note());
           break;
         case R.id.fab_checklist:
           Note note = new Note();
           note.setChecklist(true);
-          editNote(note, v);
+          editNote(note);
           break;
         default:
-          editNote(new Note(), v);
+          editNote(new Note());
       }
     });
   }
@@ -497,7 +490,7 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
         // Note single click listener managed by the activity itself
         .setOnItemClickListener((recyclerView, position, view) -> {
           if (getActionMode() == null) {
-            editNote(listAdapter.getItem(position), view);
+            editNote(listAdapter.getItem(position));
             return;
           }
           // If in CAB mode
@@ -515,43 +508,6 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
     });
 
     binding.listRoot.setOnViewTouchedListener(this);
-  }
-
-
-  /**
-   * Retrieves from the single listview note item the element to be zoomed when opening a note
-   */
-  private ImageView getZoomListItemView(View view, Note note) {
-    View targetView = null;
-    if (!note.getAttachmentsList().isEmpty()) {
-      targetView = view.findViewById(R.id.attachmentThumbnail);
-    }
-    if (targetView == null && note.getCategory() != null) {
-      targetView = view.findViewById(R.id.category_marker);
-    }
-    if (targetView == null) {
-      targetView = new ImageView(mainActivity);
-      targetView.setBackgroundColor(Color.WHITE);
-    }
-    targetView.setDrawingCacheEnabled(true);
-    targetView.buildDrawingCache();
-    Bitmap bmp = targetView.getDrawingCache();
-    binding.expandedImage.setBackgroundColor(BitmapUtils.getDominantColor(bmp));
-
-    return binding.expandedImage;
-  }
-
-
-  /**
-   * Listener that fires note opening once the zooming animation is finished
-   */
-  private AnimatorListenerAdapter buildAnimatorListenerAdapter(final Note note) {
-    return new AnimatorListenerAdapter() {
-      @Override
-      public void onAnimationEnd(Animator animation) {
-        editNote2(note);
-      }
-    };
   }
 
 
@@ -914,18 +870,16 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
   }
 
 
-  void editNote(final Note note, final View view) {
+  void editNote(final Note note) {
     if (note.isLocked() && !Prefs.getBoolean("settings_password_access", false)) {
       PasswordHelper.requestPassword(mainActivity, passwordConfirmed -> {
         if (passwordConfirmed.equals(PasswordValidator.Result.SUCCEED)) {
           note.setPasswordChecked(true);
-          AnimationsHelper.zoomListItem(mainActivity, view, getZoomListItemView(view, note),
-              binding.listRoot, buildAnimatorListenerAdapter(note));
+          editNote2(note);
         }
       });
     } else {
-      AnimationsHelper.zoomListItem(mainActivity, view, getZoomListItemView(view, note),
-          binding.listRoot, buildAnimatorListenerAdapter(note));
+      editNote2(note);
     }
   }
 

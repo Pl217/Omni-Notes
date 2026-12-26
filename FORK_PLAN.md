@@ -4,7 +4,7 @@ What this fork changes compared with [Omni-Notes](https://github.com/federicoios
 why, and how each change is checked. Changes are not aimed at upstream PRs, but
 upstream releases are merged in regularly, so keep edits to existing files small.
 
-Status: test tooling is set up. No app behaviour has changed yet.
+Status: test tooling is set up and the white-screen bug (section 2) is fixed.
 
 ## 1. Fork basics
 
@@ -13,21 +13,20 @@ Status: test tooling is set up. No app behaviour has changed yet.
 - [ ] GitHub Actions: test every push; build, sign and publish an APK on a version tag.
 - [ ] Drop the SonarCloud step, which needs the upstream maintainer's token.
 
-## 2. Bug: white screen after going back too early
+## 2. Bug: white screen after going back too early (fixed)
 
-**Problem:** pressing back (toolbar or phone) while a note is opening leaves a
+**Problem:** pressing back (toolbar or phone) while a note was opening left a
 permanent white screen.
 
-**Cause** (reproduced in `OpenNoteScreenTest`): tapping a note grows a
-coloured overlay, `expanded_image`, over the whole list, and nothing hides it again.
-Normally the list is rebuilt on return, which removes it. Going back during the
+**Cause** (reproduced in `OpenNoteScreenTest`): tapping a note grew a
+coloured overlay, `expanded_image`, over the whole list, and nothing hid it again.
+Normally the list is rebuilt on return, which removed it. Going back during the
 400 ms fade reuses the old list, with the overlay still covering it. Slow notes block
-the main thread, so an early back press is handled right after the note opens, inside
+the main thread, so an early back press was handled right after the note opened, inside
 that window.
 
 - [x] Add a test that goes back immediately after opening a note, and see it fail.
-- [ ] Enable that test, which is skipped until the bug is fixed.
-- [ ] Remove the zoom overlay, or at least reset it and the tapped row on return.
+- [x] Remove the zoom overlay, which also opens every note 110 ms sooner.
 
 **Done when:** the test passes, and repeated fast open/back always shows the list.
 
@@ -37,11 +36,11 @@ that window.
 there is no quick way to reach the end. Small notes also open with a visible delay.
 
 **Likely cause:** every checklist row is created before anything is shown. All notes
-also wait for a 110 ms zoom, then fade in.
+also fade in.
 
 - [ ] Test with 20, 100, 400 and 1,000 items that only the visible rows are created, and
       compare opening times before and after.
-- [ ] Remove the zoom and shorten or remove the fade.
+- [ ] Shorten or remove the fade.
 - [ ] Create only the rows on screen (`RecyclerView`), in new files where possible.
 - [ ] Add jump to top/bottom and a draggable scrollbar.
 
