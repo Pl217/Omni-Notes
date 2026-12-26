@@ -140,7 +140,8 @@ public class NoteEditorPersistenceTest extends BaseAndroidTestCase {
     editor.setTitle("A");
     assertTrue("saveNotNeeded would skip the second save", editor.isChanged(editorSnapshot));
 
-    new SaveNoteTask(true, original, editorSnapshot).doInBackground(editor);
+    // The editor starts from the saved note after each save, as DetailFragment.onSaveFinished does
+    new SaveNoteTask(true, new Note(saved), editorSnapshot).doInBackground(editor);
 
     assertEquals("A", dbHelper.getNote(original.get_id()).getTitle());
   }
