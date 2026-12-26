@@ -36,6 +36,7 @@ import static androidx.test.espresso.matcher.ViewMatchers.withText;
 import static org.hamcrest.Matchers.allOf;
 import static org.junit.Assert.assertEquals;
 
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.View;
 import androidx.recyclerview.widget.RecyclerView;
@@ -57,6 +58,7 @@ public class ChecklistEditingTest extends BaseEspressoTest {
 
   private static final int ITEMS = 400;
   private static final int MAX_JUMP_ATTEMPTS = 3;
+  private static final int KEYBOARD_SWITCH_MILLIS = 500;
 
   private final List<String> expected = new ArrayList<>();
   private Note note;
@@ -85,7 +87,10 @@ public class ChecklistEditingTest extends BaseEspressoTest {
     onView(field("Item 1")).perform(click(), pressKey(KeyEvent.KEYCODE_MOVE_END));
     typeTextInFocusedItem(" edited");
     onView(field("Item 1 edited")).perform(pressImeActionButton());
+    // On Android 8 and 10 a key pressed within milliseconds of the switch to the new item got lost
+    SystemClock.sleep(KEYBOARD_SWITCH_MILLIS);
     typeTextInFocusedItem("Added");
+    onView(field("Added")).check(matches(isDisplayed()));
     expected.set(1, "[ ] Item 1 edited");
     expected.add(2, "[ ] Added");
     closeSoftKeyboard();
