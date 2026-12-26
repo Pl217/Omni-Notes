@@ -146,7 +146,10 @@ public abstract class BaseScreenTest {
   }
 
   protected Bitmap screenshot(String name) throws IOException {
-    View screen = activity.getWindow().getDecorView();
+    return screenshot(activity.getWindow().getDecorView(), name);
+  }
+
+  protected Bitmap screenshot(View screen, String name) throws IOException {
     Bitmap bitmap = Bitmap.createBitmap(screen.getWidth(), screen.getHeight(),
         Bitmap.Config.ARGB_8888);
     screen.draw(new Canvas(bitmap));

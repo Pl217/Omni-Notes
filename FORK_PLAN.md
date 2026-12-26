@@ -70,16 +70,18 @@ edit or tick items.
 
 ## 5. No crash reporting, internet, location or cloud backup
 
-- [ ] Remove ACRA, its setting and its build properties. Today it is what adds the
+- [x] Remove ACRA, its setting and its build properties. Today it is what adds the
       internet permission.
-- [ ] Remove the unused HTTP download code in `StorageHelper`.
-- [ ] Remove Pushbullet: library, menu entry, service and permissions.
-- [ ] Explicitly strip `INTERNET` in the manifest, so a library cannot add it back.
-- [ ] Remove location: menu entry, automatic location setting, address lookup, map links
+- [x] Remove the unused HTTP download code in `StorageHelper`.
+- [x] Remove Pushbullet: library, menu entry, service and permissions.
+- [x] Explicitly strip `INTERNET` in the manifest, so a library cannot add it back.
+- [x] Remove location: menu entry, automatic location setting, address lookup, map links
       and permissions. Keep the database columns and any data already stored.
-- [ ] Turn off Android backup (`allowBackup`), including phone-to-phone transfer. The
+- [x] Turn off Android backup (`allowBackup`), including phone-to-phone transfer. The
       app's own backups stay.
-- [ ] CI check that fails if the final APK requests `INTERNET` or location access.
+- [x] Unit test (`AppPermissionsTest`) that fails if the app requests any permission not
+      on its list, including `INTERNET` and location.
+- [ ] Run that test in GitHub Actions, and check the release APK there too.
 
 Links in notes still open in the browser. That is the browser's internet access.
 
