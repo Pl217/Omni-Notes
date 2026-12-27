@@ -90,7 +90,17 @@ public abstract class BaseScreenTest {
     note.setTitle(title);
     note.setContent(content);
     note.setChecklist(checklist);
+    save(note);
+  }
+
+  protected static void save(Note note) {
     DbHelper.getInstance().updateNote(note, true);
+    try {
+      Thread.sleep(2); // Notes are identified by the millisecond they were saved in
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new AssertionError(e);
+    }
   }
 
   protected void openApp() {

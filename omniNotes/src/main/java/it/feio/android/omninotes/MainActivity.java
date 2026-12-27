@@ -72,6 +72,7 @@ import it.feio.android.omninotes.models.Attachment;
 import it.feio.android.omninotes.models.Category;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.models.ONStyle;
+import it.feio.android.omninotes.search.SearchFragment;
 import it.feio.android.omninotes.utils.FileProviderHelper;
 import it.feio.android.omninotes.utils.PasswordHelper;
 import it.feio.android.omninotes.utils.SystemHelper;
@@ -91,6 +92,7 @@ public class MainActivity extends BaseActivity implements
   public static final String FRAGMENT_DRAWER_TAG = "fragment_drawer";
   public static final String FRAGMENT_LIST_TAG = "fragment_list";
   public static final String FRAGMENT_DETAIL_TAG = "fragment_detail";
+  public static final String FRAGMENT_SEARCH_TAG = "fragment_search";
   public static final String FRAGMENT_SKETCH_TAG = "fragment_sketch";
   @Getter @Setter
   private Uri sketchUri;
@@ -324,6 +326,12 @@ public class MainActivity extends BaseActivity implements
       return true;
     }
 
+    // SearchFragment
+    if (checkFragmentInstance(R.id.fragment_container, SearchFragment.class) != null) {
+      leaveSearch();
+      return true;
+    }
+
     // DetailFragment
     f = checkFragmentInstance(R.id.fragment_container, DetailFragment.class);
     if (f != null) {
@@ -397,7 +405,7 @@ public class MainActivity extends BaseActivity implements
   }
 
 
-  Toolbar getToolbar() {
+  public Toolbar getToolbar() {
     return binding.toolbar.toolbar;
   }
 
@@ -531,6 +539,47 @@ public class MainActivity extends BaseActivity implements
     }
     getFragmentManagerInstance().getFragments();
     EventBus.getDefault().post(new SwitchFragmentEvent(SwitchFragmentEvent.Direction.PARENT));
+  }
+
+
+  /** Opens a search result. */
+  public void switchToSearch(Note note, String term) {
+    FragmentTransaction transaction = getFragmentManagerInstance().beginTransaction();
+    animateTransition(transaction, TRANSITION_HORIZONTAL);
+    transaction.replace(R.id.fragment_container, SearchFragment.create(note, term),
+        FRAGMENT_SEARCH_TAG).addToBackStack(FRAGMENT_LIST_TAG).commitAllowingStateLoss();
+  }
+
+
+  /** Goes back from an opened search result to the results. */
+  public void leaveSearch() {
+    boolean showsList = getFragmentManagerInstance().getBackStackEntryCount() == 1;
+    getFragmentManagerInstance().popBackStack();
+    if (showsList) {
+      getSupportActionBar().setDisplayShowTitleEnabled(true);
+      if (getDrawerToggle() != null) {
+        getDrawerToggle().setDrawerIndicatorEnabled(true);
+      }
+      EventBus.getDefault().post(new SwitchFragmentEvent(SwitchFragmentEvent.Direction.PARENT));
+    }
+  }
+
+
+  /** Replaces an opened search result, so that going back leads to the results. */
+  public void switchFromSearchToDetail(Note note, Bundle place) {
+    getFragmentManagerInstance().popBackStackImmediate();
+    // Without this the results would show through while they fade in
+    for (int i = 0; i < binding.fragmentContainer.getChildCount(); i++) {
+      binding.fragmentContainer.getChildAt(i).clearAnimation();
+    }
+    FragmentTransaction transaction = getFragmentManagerInstance().beginTransaction();
+    transaction.setCustomAnimations(0, 0, R.anim.fade_in_support, R.anim.fade_out_support);
+    DetailFragment detailFragment = new DetailFragment();
+    place.putParcelable(INTENT_NOTE, note);
+    detailFragment.setArguments(place);
+    transaction.replace(R.id.fragment_container, detailFragment, FRAGMENT_DETAIL_TAG)
+        .addToBackStack(FRAGMENT_LIST_TAG)
+        .commitAllowingStateLoss();
   }
 
 

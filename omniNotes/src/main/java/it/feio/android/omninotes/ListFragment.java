@@ -107,6 +107,7 @@ import it.feio.android.omninotes.models.adapters.NoteAdapter;
 import it.feio.android.omninotes.models.listeners.OnViewTouchedListener;
 import it.feio.android.omninotes.models.listeners.RecyclerViewItemClickSupport;
 import it.feio.android.omninotes.models.views.Fab;
+import it.feio.android.omninotes.search.SearchMatcher;
 import it.feio.android.omninotes.utils.AnimationsHelper;
 import it.feio.android.omninotes.utils.IntentChecker;
 import it.feio.android.omninotes.utils.KeyboardUtils;
@@ -905,7 +906,19 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
     refreshListScrollPosition();
 
     // Fragments replacing
-    mainActivity.switchToDetail(note);
+    if (isTextSearchResult(note)) {
+      mainActivity.switchToSearch(note, searchQuery);
+    } else {
+      mainActivity.switchToDetail(note);
+    }
+  }
+
+
+  /** Filters by tag or uncompleted checklists also set the search query. */
+  private boolean isTextSearchResult(Note note) {
+    return note.get_id() != null && !isEmpty(searchQuery) && searchTags == null
+        && !searchUncompleteChecklists && SearchMatcher.matches(note.getTitle(),
+        note.getContent(), note.isChecklist(), searchQuery);
   }
 
 

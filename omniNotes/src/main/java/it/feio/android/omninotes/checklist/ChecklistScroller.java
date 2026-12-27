@@ -37,7 +37,7 @@ import it.feio.android.omninotes.R;
  * the end, or back to the start when scrolling up. Both work on positions rather than pixels, so
  * they never need the rows in between.
  */
-class ChecklistScroller extends FrameLayout {
+public class ChecklistScroller extends FrameLayout {
 
   private static final int HIDE_DELAY_MILLIS = 1500;
   private static final int FADE_MILLIS = 150;
@@ -58,7 +58,7 @@ class ChecklistScroller extends FrameLayout {
   private float grabbedAt;
   private float draggedTo;
 
-  ChecklistScroller(Context context) {
+  public ChecklistScroller(Context context) {
     super(context);
     paint.setColor(ContextCompat.getColor(context, R.color.colorPrimary));
     setAlpha(0);
@@ -81,7 +81,7 @@ class ChecklistScroller extends FrameLayout {
     return getResources().getDimensionPixelSize(id);
   }
 
-  void attachTo(RecyclerView list, LinearLayoutManager layoutManager) {
+  public void attachTo(RecyclerView list, LinearLayoutManager layoutManager) {
     this.list = list;
     this.layoutManager = layoutManager;
     list.addOnScrollListener(new RecyclerView.OnScrollListener() {

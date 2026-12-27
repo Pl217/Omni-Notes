@@ -4,7 +4,7 @@ What this fork changes compared with [Omni-Notes](https://github.com/federicoios
 why, and how each change is checked. Changes are not aimed at upstream PRs, but
 upstream releases are merged in regularly, so keep edits to existing files small.
 
-Status: sections 2, 3 and 5 are done. Left: releases with an own app ID, and search (section 4).
+Status: sections 2, 3, 4 and 5 are done. Left: releases with an own app ID.
 
 ## 1. Fork basics
 
@@ -58,19 +58,20 @@ test, and add, edit, tick, reorder, delete, undo, rotate and save keep every ite
 
 Search stays global. Opening a result shows the note in a search view:
 
-- [ ] All matches highlighted, the current one more strongly, and the first scrolled into view.
-- [ ] Bar with the search term, a counter such as "3 of 12", previous, next and close.
-- [ ] Close shows the normal note at the same place. Back returns to the results.
-- [ ] Works for text notes, checklists and titles.
-- [ ] Notes opened any other way, including from tag and "uncompleted checklists"
+- [x] All matches highlighted, the current one more strongly, and the first scrolled into view.
+- [x] Bar with the search term, a counter such as "3 of 12", previous, next and close.
+- [x] Close shows the normal note at the same place. Back returns to the results.
+- [x] Works for text notes, checklists and titles.
+- [x] Notes opened any other way, including from tag and "uncompleted checklists"
       filters, open normally.
 
 The search view is read-only, so highlights can never be saved into a note. Close it to
 edit or tick items.
 
-**Also fix:** search runs on stored text, where checklist items start with `[x] ` or
-`[ ] `. Searching for "x" therefore returns lists with no visible match. SQLite's
-`LIKE` also ignores case only for A-Z, so "č" does not find "Č".
+**Also fixed:** search ran on stored text, where checklist items start with `[x] ` or
+`[ ] `. Searching for "x" therefore returned lists with no visible match. SQLite's
+`LIKE` also ignores case only for A-Z, so "č" did not find "Č". Results and highlights now
+use the same code (`SearchMatcher`).
 
 ## 5. No crash reporting, internet, location or cloud backup
 

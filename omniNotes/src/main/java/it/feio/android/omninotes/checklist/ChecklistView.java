@@ -101,6 +101,21 @@ public class ChecklistView extends FrameLayout {
     setVisibility(GONE);
   }
 
+  /**
+   * @param number of the item, not counting the "new item" line
+   * @param top where the item should be, in pixels below the top of this view
+   */
+  public void scrollToItem(int number, int top) {
+    int index = number;
+    for (int i = 0; i <= index && i < checklist.size(); i++) {
+      if (checklist.get(i).isNewItemLine()) {
+        index++;
+        break;
+      }
+    }
+    layoutManager.scrollToPositionWithOffset(index + ChecklistAdapter.VIEWS_BEFORE_ITEMS, top);
+  }
+
   public String getText(boolean keepChecked, boolean showChecks) {
     return checklist == null ? "" : checklist.getText(keepChecked, showChecks);
   }

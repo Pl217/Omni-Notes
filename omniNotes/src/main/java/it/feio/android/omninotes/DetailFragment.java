@@ -77,6 +77,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Point;
+import android.graphics.Rect;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.media.MediaPlayer;
@@ -105,8 +106,11 @@ import android.view.animation.Animation.AnimationListener;
 import android.view.animation.AnimationUtils;
 import android.widget.CheckBox;
 import android.widget.ImageView;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.util.Pair;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.fragment.app.FragmentTransaction;
 import com.afollestad.materialdialogs.MaterialDialog;
@@ -146,6 +150,7 @@ import it.feio.android.omninotes.models.listeners.OnAttachingFileListener;
 import it.feio.android.omninotes.models.listeners.OnReminderPickedListener;
 import it.feio.android.omninotes.models.listeners.RecyclerViewItemClickSupport;
 import it.feio.android.omninotes.models.views.ExpandableHeightGridView;
+import it.feio.android.omninotes.search.SearchFragment;
 import it.feio.android.omninotes.utils.BitmapHelper;
 import it.feio.android.omninotes.utils.Display;
 import it.feio.android.omninotes.utils.FileHelper;
@@ -860,6 +865,35 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
       showText(noteTmp.getContent());
       binding.fragmentDetailContent.detailContent.gatherLinksForText();
     }
+    showPlaceFromSearch();
+  }
+
+  /** Scrolls to where the note was in the search view, if it was opened from there. */
+  private void showPlaceFromSearch() {
+    Bundle arguments = getArguments();
+    if (arguments == null || !arguments.containsKey(SearchFragment.PLACE)) {
+      return;
+    }
+    int place = arguments.getInt(SearchFragment.PLACE);
+    int top = arguments.getInt(SearchFragment.PLACE_TOP);
+    // Only once, not when the screen is rotated later
+    arguments.remove(SearchFragment.PLACE);
+    if (Boolean.TRUE.equals(noteTmp.isChecklist())) {
+      binding.checklist.scrollToItem(place, top);
+      return;
+    }
+    TextView content = binding.fragmentDetailContent.detailContent;
+    ScrollView scroller = binding.contentWrapper;
+    OneShotPreDrawListener.add(scroller, () -> {
+      if (content.getLayout() == null) {
+        return;
+      }
+      int line = content.getLayout().getLineForOffset(Math.min(place, content.length()));
+      var bounds = new Rect(0, content.getLayout().getLineTop(line), 0, 0);
+      bounds.offset(0, content.getTotalPaddingTop());
+      scroller.offsetDescendantRectToMyCoords(content, bounds);
+      scroller.scrollTo(0, bounds.top - top);
+    });
   }
 
   private void showChecklist(String content) {
