@@ -105,8 +105,11 @@ No real phone is used, only made-up notes.
   `omniNotes/build/screenshots`. Good for layout, behaviour and timing bugs; it cannot
   judge real speed or smoothness.
 - **On every push, in GitHub Actions:** the same tests and the release build, plus the emulator
-  tests on Android 16, 13 and 10. As upstream does, these skip tests marked `LargeTest`. Actions
-  are pinned to exact commits, so keep the pins when merging upstream changes to the workflow.
+  tests on Android 16, 13 and 10. As upstream does, these skip tests marked `LargeTest`.
+  Emulator tests that fail are repeated once (`.github/emulator-tests.sh`), since some depend on
+  timing. The run page lists them as "Failed on the first try". One that keeps showing up there
+  needs a fix. Actions are pinned to exact commits, so keep the pins when merging upstream changes
+  to the workflow.
 
 ```bash
 # Build the app

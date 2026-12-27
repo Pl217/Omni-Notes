@@ -1,9 +1,15 @@
 #!/usr/bin/env bash
 # Prints failed tests as GitHub annotations, which the run page shows without opening the log.
-# Usage: .github/show-failures.sh <directory with JUnit XML results>
+# Usage: .github/show-failures.sh <directory with JUnit XML results> [title for warnings]
+# With a title, the failed tests are shown as warnings under it instead of as errors.
 set -euo pipefail
 
-failures="$(find "$1" -name 'TEST-*.xml' -print0 | xargs -0 --no-run-if-empty awk '
+kind="error title=Failed test"
+if [[ -n "${2:-}" ]]; then
+  kind="warning title=$2"
+fi
+
+failures="$(find "$1" -name 'TEST-*.xml' -print0 | xargs -0 --no-run-if-empty awk -v kind="$kind" '
   function attribute(name) {
     return match($0, " " name "=\"[^\"]*\"") \
       ? substr($0, RSTART + length(name) + 3, RLENGTH - length(name) - 4) : ""
@@ -12,7 +18,7 @@ failures="$(find "$1" -name 'TEST-*.xml' -print0 | xargs -0 --no-run-if-empty aw
     gsub(/&#10;.*/, "", reason); gsub(/&lt;/, "<", reason); gsub(/&gt;/, ">", reason)
     gsub(/&quot;/, "\"", reason); gsub(/&apos;/, "\047", reason); gsub(/&#9;/, " ", reason)
     gsub(/&amp;/, "\\&", reason); gsub(/%/, "%25", reason); gsub(/\r/, "", reason)
-    print "::error title=Failed test::" test ": " substr(reason, 1, 500) place
+    print "::" kind "::" test ": " substr(reason, 1, 500) place
     failing = 0
   }
   /<testcase / { test = attribute("classname") "." attribute("name") }

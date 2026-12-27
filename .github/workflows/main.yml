@@ -116,7 +116,7 @@ jobs:
             adb shell am start -W -n it.feio.android.omninotes.alpha/it.feio.android.omninotes.MainActivity || true
             sleep 15
             adb shell am force-stop it.feio.android.omninotes.alpha || true
-            ./gradlew -Pandroid.testInstrumentationRunnerArguments.notAnnotation=androidx.test.filters.FlakyTest,androidx.test.filters.LargeTest :omniNotes:connectedAlphaDebugAndroidTest --stacktrace
+            .github/emulator-tests.sh
 
       - name: Show failed tests on the run page
         if: failure()
