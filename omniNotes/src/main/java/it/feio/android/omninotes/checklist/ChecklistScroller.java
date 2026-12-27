@@ -27,22 +27,27 @@ import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import it.feio.android.omninotes.R;
 
 /**
- * Appears while scrolling a long list: a scrollbar that can be dragged and a button that jumps to
- * the end, or back to the start when scrolling up. Both work on positions rather than pixels, so
- * they never need the rows in between.
+ * Appears while scrolling a long list: a scrollbar that can be dragged and, if the list is even
+ * longer, a button that jumps to the end, or back to the start after scrolling up for a while.
  */
 public class ChecklistScroller extends FrameLayout {
 
   private static final int HIDE_DELAY_MILLIS = 1500;
   private static final int FADE_MILLIS = 150;
+  private static final int TURN_MILLIS = 250;
+  private static final int HALF_TURN = 180;
   /** Shorter lists are quicker to scroll by hand. */
-  private static final int MIN_SCREENS = 2;
+  private static final int MIN_SCREENS_FOR_SCROLLBAR = 2;
+  private static final int MIN_SCREENS_FOR_BUTTON = 5;
+  /** Part of the screen to scroll the other way before the button turns around. */
+  private static final float SCREENS_BEFORE_TURNING = 1 / 3f;
 
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final int touchWidth = dimension(R.dimen.checklist_scrollbar_touch_width);
@@ -52,9 +57,14 @@ public class ChecklistScroller extends FrameLayout {
   private final Runnable hide = this::hide;
   private RecyclerView list;
   private LinearLayoutManager layoutManager;
+  private RowHeights rows;
+  private int contentHeight;
+  private int scrolled;
   private boolean active;
   private boolean dragging;
   private boolean jumpsToEnd = true;
+  /** Distance scrolled in the direction the button does not lead to. */
+  private int scrolledAway;
   private float grabbedAt;
   private float draggedTo;
 
@@ -74,6 +84,7 @@ public class ChecklistScroller extends FrameLayout {
     var layoutParams = new LayoutParams(size, size, Gravity.BOTTOM
         | Gravity.END);
     layoutParams.setMargins(margin, margin, margin, margin);
+    describeButton();
     addView(jumpButton, layoutParams);
   }
 
@@ -87,34 +98,87 @@ public class ChecklistScroller extends FrameLayout {
     list.addOnScrollListener(new RecyclerView.OnScrollListener() {
       @Override
       public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+        if (rows == null) {
+          return;
+        }
         if (dy != 0) {
-          show(dy > 0);
+          measureContent();
+          show(dy);
         } else if (active) {
+          measureContent();
           invalidate();
         }
       }
     });
   }
 
-  private void show(boolean scrollingDown) {
-    if (layoutManager.getItemCount() < MIN_SCREENS * layoutManager.getChildCount()) {
+  /** @param rows heights of what the list shows now, or null if it shows nothing */
+  void setRows(@Nullable RowHeights rows) {
+    this.rows = rows;
+    contentHeight = 0;
+    scrolled = 0;
+  }
+
+  private void measureContent() {
+    rows.update();
+    int first = layoutManager.findFirstVisibleItemPosition();
+    View firstView = layoutManager.findViewByPosition(first);
+    contentHeight = 0;
+    for (int i = 0; i < layoutManager.getItemCount(); i++) {
+      if (i == first && firstView != null) {
+        scrolled = contentHeight - firstView.getTop();
+      }
+      contentHeight += rows.get(i);
+    }
+  }
+
+  private void show(int distance) {
+    if (contentHeight < MIN_SCREENS_FOR_SCROLLBAR * list.getHeight()) {
       return;
     }
-    setJumpsToEnd(!isAtEnd() && (scrollingDown || isAtStart()));
+    turnButton(distance);
     if (!active) {
       active = true;
-      jumpButton.setVisibility(VISIBLE);
+      jumpButton.setVisibility(
+          contentHeight < MIN_SCREENS_FOR_BUTTON * list.getHeight() ? GONE : VISIBLE);
       animate().alpha(1).setDuration(FADE_MILLIS).withEndAction(null);
     }
     invalidate();
     hideLater();
   }
 
+  /** Scrolling back a little, for example to read a line again, leaves the button as it is. */
+  private void turnButton(int distance) {
+    boolean down = distance > 0;
+    scrolledAway = down == jumpsToEnd ? 0 : scrolledAway + Math.abs(distance);
+    if (isAtEnd()) {
+      setJumpsToEnd(false);
+    } else if (isAtStart()) {
+      setJumpsToEnd(true);
+    } else if (!active || scrolledAway > SCREENS_BEFORE_TURNING * list.getHeight()) {
+      setJumpsToEnd(down);
+    }
+  }
+
   private void setJumpsToEnd(boolean toEnd) {
+    if (toEnd == jumpsToEnd) {
+      return;
+    }
     jumpsToEnd = toEnd;
-    jumpButton.setRotation(toEnd ? 0 : 180);
+    scrolledAway = 0;
+    describeButton();
+    int rotation = toEnd ? 0 : HALF_TURN;
+    jumpButton.animate().cancel();
+    if (active) {
+      jumpButton.animate().rotation(rotation).setDuration(TURN_MILLIS);
+    } else {
+      jumpButton.setRotation(rotation);
+    }
+  }
+
+  private void describeButton() {
     jumpButton.setContentDescription(getContext().getString(
-        toEnd ? R.string.checklist_jump_to_end : R.string.checklist_jump_to_start));
+        jumpsToEnd ? R.string.checklist_jump_to_end : R.string.checklist_jump_to_start));
   }
 
   private void hideLater() {
@@ -161,20 +225,12 @@ public class ChecklistScroller extends FrameLayout {
 
   /** @return 0 at the start of the list, 1 at the end */
   private float getProgress() {
-    if (isAtEnd()) {
-      return 1;
-    }
-    View first = layoutManager.getChildAt(0);
-    int scrollable = scrollableRows();
-    if (first == null || scrollable <= 0) {
-      return 0;
-    }
-    float hidden = first.getHeight() == 0 ? 0 : -first.getTop() / (float) first.getHeight();
-    return Math.min(1, (layoutManager.getPosition(first) + hidden) / scrollable);
+    int scrollable = scrollableHeight();
+    return scrollable <= 0 ? 0 : Math.max(0, Math.min(1, scrolled / (float) scrollable));
   }
 
-  private int scrollableRows() {
-    return layoutManager.getItemCount() - layoutManager.getChildCount();
+  private int scrollableHeight() {
+    return contentHeight - list.getHeight();
   }
 
   private void scrollTo(float progress) {
@@ -183,10 +239,13 @@ public class ChecklistScroller extends FrameLayout {
       layoutManager.scrollToPosition(layoutManager.getItemCount() - 1);
       return;
     }
-    float row = progress * scrollableRows();
-    View sample = layoutManager.getChildAt(layoutManager.getChildCount() / 2);
-    int rowHeight = sample == null ? 0 : sample.getHeight();
-    layoutManager.scrollToPositionWithOffset((int) row, -(int) ((row - (int) row) * rowHeight));
+    int row = 0;
+    int hidden = Math.round(progress * scrollableHeight());
+    while (row < layoutManager.getItemCount() - 1 && hidden >= rows.get(row)) {
+      hidden -= rows.get(row);
+      row++;
+    }
+    layoutManager.scrollToPositionWithOffset(row, -hidden);
   }
 
   private float thumbTop() {
@@ -195,7 +254,7 @@ public class ChecklistScroller extends FrameLayout {
 
   @Override
   protected void dispatchDraw(@NonNull Canvas canvas) {
-    if (list != null && scrollableRows() > 0) {
+    if (rows != null && scrollableHeight() > 0) {
       float top = thumbTop();
       float left = getWidth() - thumbWidth;
       canvas.drawRoundRect(left, top, getWidth(), top + thumbHeight, thumbWidth / 2f,

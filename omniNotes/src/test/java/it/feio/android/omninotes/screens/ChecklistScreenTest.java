@@ -43,6 +43,7 @@ import java.util.List;
 import java.util.Random;
 import org.junit.Test;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.util.ReflectionHelpers;
 
 public class ChecklistScreenTest extends BaseScreenTest {
 
@@ -218,6 +219,40 @@ public class ChecklistScreenTest extends BaseScreenTest {
   }
 
   @Test
+  public void listOfAFewScreensHasOnlyTheScrollbar() {
+    open(items(50));
+    list.scrollBy(0, 100);
+    advance(300);
+    assertEquals("The scrollbar is shown", 1, checklist.getChildAt(1).getAlpha(), 0);
+    assertFalse(activity.findViewById(R.id.checklist_jump).isShown());
+  }
+
+  @Test
+  public void jumpButtonTurnsSlowlyAndOnlyAfterScrollingBackForAWhile() {
+    open(items(400));
+    View jump = activity.findViewById(R.id.checklist_jump);
+    list.scrollBy(0, 3000);
+    advance(300);
+    assertEquals(0, jump.getRotation(), 0);
+
+    list.scrollBy(0, -list.getHeight() / 4);
+    advance(300);
+    assertEquals("Scrolled back a little", 0, jump.getRotation(), 0);
+    list.scrollBy(0, 50);
+    list.scrollBy(0, -list.getHeight() / 4);
+    advance(300);
+    assertEquals("Starts counting again", 0, jump.getRotation(), 0);
+
+    list.scrollBy(0, -list.getHeight() / 4);
+    advance(100);
+    assertTrue("Turning: " + jump.getRotation(),
+        jump.getRotation() > 10 && jump.getRotation() < 170);
+    advance(300);
+    assertEquals(180, jump.getRotation(), 0);
+    assertEquals("Go to start", jump.getContentDescription());
+  }
+
+  @Test
   public void scrollbarCanBeDragged() throws IOException {
     open(items(400));
     list.scrollBy(0, 50);
@@ -236,6 +271,64 @@ public class ChecklistScreenTest extends BaseScreenTest {
     advance(50);
     assertEquals("End of the last row", list.getHeight(),
         row(list.getAdapter().getItemCount() - 1).getBottom());
+  }
+
+  @Test
+  public void scrollbarMovesEvenlyPastRowsOfDifferentHeights() {
+    openUnevenList();
+    assertThumbMovesEvenly(25);
+  }
+
+  /** Nothing above has been on screen yet when scrolling up from the end. */
+  @Test
+  public void scrollbarMovesEvenlyBackFromTheEnd() {
+    openUnevenList();
+    list.scrollBy(0, 200);
+    advance(300);
+    activity.findViewById(R.id.checklist_jump).performClick();
+    advance(300);
+    assertThumbMovesEvenly(-25);
+  }
+
+  private void openUnevenList() {
+    var random = new Random(3);
+    var content = new StringBuilder();
+    for (int i = 0; i < 90; i++) {
+      content.append(i == 0 ? "[ ] " : "\n[ ] ").append("Item ").append(i)
+          .append(" with more text".repeat(random.nextInt(4) == 0 ? random.nextInt(20) : 0));
+    }
+    open(content.toString());
+  }
+
+  private void assertThumbMovesEvenly(int step) {
+    list.scrollBy(0, step);
+    advance(16);
+    List<Float> places = new ArrayList<>();
+    while (!isAtEdge(step > 0)) {
+      assertTrue("The list must reach its edge", places.size() < 2_000);
+      places.add(thumbTop());
+      list.scrollBy(0, step);
+      advance(16);
+    }
+    int steps = places.size() - 1;
+    float average = (places.get(steps) - places.get(0)) / steps;
+    assertTrue("The thumb must cross the screen: " + places.get(0) + " to " + places.get(steps),
+        Math.abs(places.get(steps) - places.get(0)) > 0.9f * (list.getHeight() - 150));
+    for (int i = 1; i <= steps; i++) {
+      assertEquals("Step " + i + " of " + steps + ", from " + places.get(i - 1), average,
+          places.get(i) - places.get(i - 1), 1);
+    }
+  }
+
+  private boolean isAtEdge(boolean end) {
+    var holder = list.findViewHolderForAdapterPosition(
+        end ? list.getAdapter().getItemCount() - 1 : 0);
+    return holder != null && (end ? holder.itemView.getBottom() <= list.getHeight()
+        : holder.itemView.getTop() >= 0);
+  }
+
+  private float thumbTop() {
+    return ReflectionHelpers.callInstanceMethod(checklist.getChildAt(1), "thumbTop");
   }
 
   @Test

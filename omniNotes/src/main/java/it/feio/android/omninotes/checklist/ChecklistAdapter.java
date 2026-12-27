@@ -31,6 +31,7 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.checklist.Checklist.Item;
@@ -85,12 +86,36 @@ class ChecklistAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     var frame = new FrameLayout(parent.getContext());
     frame.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
         ViewGroup.LayoutParams.WRAP_CONTENT));
-    int space = parent.getResources().getDimensionPixelSize(R.dimen.padding_half);
-    frame.setPaddingRelative(content.getOwner().getPaddingStart(),
-        type == TYPE_AROUND_ITEMS + 1 ? space : 0, content.getOwner().getPaddingEnd(),
-        type == TYPE_AROUND_ITEMS ? space : 0);
+    setPadding(frame, type);
     return new RecyclerView.ViewHolder(frame) {
     };
+  }
+
+  private void setPadding(FrameLayout frame, int type) {
+    var owner = around.get(type - TYPE_AROUND_ITEMS).getOwner();
+    int space = frame.getResources().getDimensionPixelSize(R.dimen.padding_half);
+    frame.setPaddingRelative(owner.getPaddingStart(), type == TYPE_AROUND_ITEMS + 1 ? space : 0,
+        owner.getPaddingEnd(), type == TYPE_AROUND_ITEMS ? space : 0);
+  }
+
+  /** @return the item at this position of the list, or null for the views around the items */
+  @Nullable
+  Item getItem(int position) {
+    return getItemViewType(position) == TYPE_ITEM ? checklist.get(position - VIEWS_BEFORE_ITEMS)
+        : null;
+  }
+
+  String getNewItemHint() {
+    return view.getNewItemHint();
+  }
+
+  /** @return the height of a row around the items that has not been on screen yet */
+  int measureAroundItems(int type, int width) {
+    var frame = new FrameLayout(view.getContext());
+    setPadding(frame, type);
+    return frame.getPaddingTop() + frame.getPaddingBottom()
+        + around.get(type - TYPE_AROUND_ITEMS)
+        .measureHeight(width - frame.getPaddingLeft() - frame.getPaddingRight());
   }
 
   @Override

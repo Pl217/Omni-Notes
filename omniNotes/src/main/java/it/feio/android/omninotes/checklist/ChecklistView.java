@@ -42,6 +42,7 @@ public class ChecklistView extends FrameLayout {
 
   private final RecyclerView list;
   private final LinearLayoutManager layoutManager;
+  private final ChecklistScroller scroller;
   private final ItemTouchHelper dragHelper = new ItemTouchHelper(new DragCallback());
   private Checklist checklist;
   private ChecklistAdapter adapter;
@@ -62,7 +63,7 @@ public class ChecklistView extends FrameLayout {
     list.setItemAnimator(animator);
     dragHelper.attachToRecyclerView(list);
     addView(list, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-    var scroller = new ChecklistScroller(context);
+    scroller = new ChecklistScroller(context);
     addView(scroller, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
     scroller.attachTo(list, layoutManager);
   }
@@ -84,6 +85,7 @@ public class ChecklistView extends FrameLayout {
     }
     adapter = new ChecklistAdapter(this, checklist, around);
     list.setAdapter(adapter);
+    scroller.setRows(new RowHeights(list, adapter));
     setVisibility(VISIBLE);
   }
 
@@ -96,6 +98,7 @@ public class ChecklistView extends FrameLayout {
     checklist = null;
     adapter = null;
     list.setAdapter(null);
+    scroller.setRows(null);
     around.forEach(BorrowedView::giveBack);
     around = new ArrayList<>();
     setVisibility(GONE);

@@ -18,6 +18,7 @@
 package it.feio.android.omninotes.checklist;
 
 import android.view.View;
+import android.view.View.MeasureSpec;
 import android.view.ViewGroup;
 
 /** A view shown inside the list for a while. Remembers where it was taken from. */
@@ -38,6 +39,20 @@ class BorrowedView {
 
   ViewGroup getOwner() {
     return owner;
+  }
+
+  /** @return the height it takes in a parent of this width, including its margins */
+  int measureHeight(int width) {
+    if (view.getVisibility() == View.GONE) {
+      return 0;
+    }
+    var margins = (ViewGroup.MarginLayoutParams) layoutParams;
+    int sides = margins.leftMargin + margins.rightMargin;
+    view.measure(ViewGroup.getChildMeasureSpec(
+            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), sides, margins.width),
+        ViewGroup.getChildMeasureSpec(
+            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED), 0, margins.height));
+    return margins.topMargin + view.getMeasuredHeight() + margins.bottomMargin;
   }
 
   void moveTo(ViewGroup parent) {
