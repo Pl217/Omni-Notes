@@ -21,9 +21,13 @@ import static it.feio.android.omninotes.helpers.BuildHelper.isDebugBuild;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_TOUR_COMPLETE;
 
 import android.os.Bundle;
+import android.view.View;
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.github.paolorotolo.appintro.AppIntro2;
 import com.pixplicity.easyprefs.library.Prefs;
+import it.feio.android.omninotes.R;
 
 
 public class IntroActivity extends AppIntro2 {
@@ -42,6 +46,24 @@ public class IntroActivity extends AppIntro2 {
     addSlide(new IntroSlide4(), getApplicationContext());
     addSlide(new IntroSlide5(), getApplicationContext());
     addSlide(new IntroSlide6(), getApplicationContext());
+    keepButtonsClearOfSystemBars();
+  }
+
+  /**
+   * Android draws the system buttons over the app, so the bar with the dots and the next button grows
+   * by their size. The library's layout ignores a margin here.
+   */
+  private void keepButtonsClearOfSystemBars() {
+    View bar = findViewById(R.id.bottom);
+    int height = bar.getLayoutParams().height;
+    ViewCompat.setOnApplyWindowInsetsListener(bar, (v, insets) -> {
+      var bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+          | WindowInsetsCompat.Type.displayCutout());
+      v.setPadding(bars.left, 0, bars.right, bars.bottom);
+      v.getLayoutParams().height = height + bars.bottom;
+      v.requestLayout();
+      return insets;
+    });
   }
 
   @Override

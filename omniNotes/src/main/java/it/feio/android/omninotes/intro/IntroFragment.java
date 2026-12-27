@@ -21,6 +21,8 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 import it.feio.android.omninotes.databinding.IntroSlideBinding;
 
@@ -33,7 +35,21 @@ public class IntroFragment extends Fragment {
   public View onCreateView(LayoutInflater inflater, ViewGroup container,
       Bundle savedInstanceState) {
     binding = IntroSlideBinding.inflate(inflater, container, false);
+    // The background still fills the whole screen
+    ViewCompat.setOnApplyWindowInsetsListener(binding.getRoot(), (v, insets) -> {
+      var bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+          | WindowInsetsCompat.Type.displayCutout());
+      v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+      return insets;
+    });
     return binding.getRoot();
+  }
+
+  @Override
+  public void onStart() {
+    super.onStart();
+    // Later slides are added after Android has told the screen about the system bars
+    ViewCompat.requestApplyInsets(binding.getRoot());
   }
 
 }
