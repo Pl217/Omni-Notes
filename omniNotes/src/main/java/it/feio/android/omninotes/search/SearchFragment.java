@@ -29,6 +29,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.Animation;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -49,6 +50,7 @@ import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.search.SearchAdapter.RowHolder;
 import it.feio.android.omninotes.search.SearchedNote.Match;
 import it.feio.android.omninotes.utils.KeyboardUtils;
+import it.feio.android.omninotes.utils.NoteTransition;
 
 /**
  * A note opened from the search results, with all matches highlighted. It is read-only, so that
@@ -79,6 +81,11 @@ public class SearchFragment extends Fragment {
     var fragment = new SearchFragment();
     fragment.setArguments(arguments);
     return fragment;
+  }
+
+  @Override
+  public Animation onCreateAnimation(int transit, boolean enter, int nextAnim) {
+    return NoteTransition.create(requireContext(), nextAnim, getArguments());
   }
 
   @Override

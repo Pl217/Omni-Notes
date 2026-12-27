@@ -37,6 +37,7 @@ import static it.feio.android.omninotes.utils.ConstantsBase.PREF_PASSWORD;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
+import android.graphics.PointF;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -74,6 +75,7 @@ import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.models.ONStyle;
 import it.feio.android.omninotes.search.SearchFragment;
 import it.feio.android.omninotes.utils.FileProviderHelper;
+import it.feio.android.omninotes.utils.NoteTransition;
 import it.feio.android.omninotes.utils.PasswordHelper;
 import it.feio.android.omninotes.utils.SystemHelper;
 import it.feio.android.pixlui.links.UrlCompleter;
@@ -543,11 +545,12 @@ public class MainActivity extends BaseActivity implements
 
 
   /** Opens a search result. */
-  public void switchToSearch(Note note, String term) {
+  public void switchToSearch(Note note, String term, PointF origin) {
     FragmentTransaction transaction = getFragmentManagerInstance().beginTransaction();
-    animateTransition(transaction, TRANSITION_HORIZONTAL);
-    transaction.replace(R.id.fragment_container, SearchFragment.create(note, term),
-        FRAGMENT_SEARCH_TAG).addToBackStack(FRAGMENT_LIST_TAG).commitAllowingStateLoss();
+    SearchFragment searchFragment = SearchFragment.create(note, term);
+    NoteTransition.addTo(transaction, searchFragment.requireArguments(), origin);
+    transaction.replace(R.id.fragment_container, searchFragment, FRAGMENT_SEARCH_TAG)
+        .addToBackStack(FRAGMENT_LIST_TAG).commitAllowingStateLoss();
   }
 
 
@@ -584,11 +587,17 @@ public class MainActivity extends BaseActivity implements
 
 
   public void switchToDetail(Note note) {
+    switchToDetail(note, new PointF(0.5f, 0.5f));
+  }
+
+
+  /** @param origin where the note grows from, see {@link NoteTransition#originOf} */
+  public void switchToDetail(Note note, PointF origin) {
     FragmentTransaction transaction = getFragmentManagerInstance().beginTransaction();
-    animateTransition(transaction, TRANSITION_HORIZONTAL);
     DetailFragment mDetailFragment = new DetailFragment();
     Bundle b = new Bundle();
     b.putParcelable(INTENT_NOTE, note);
+    NoteTransition.addTo(transaction, b, origin);
     mDetailFragment.setArguments(b);
     if (getFragmentManagerInstance().findFragmentByTag(FRAGMENT_DETAIL_TAG) == null) {
       transaction.replace(R.id.fragment_container, mDetailFragment, FRAGMENT_DETAIL_TAG)

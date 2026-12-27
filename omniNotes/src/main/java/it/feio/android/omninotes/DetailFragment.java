@@ -157,6 +157,7 @@ import it.feio.android.omninotes.utils.FileHelper;
 import it.feio.android.omninotes.utils.FileProviderHelper;
 import it.feio.android.omninotes.utils.IntentChecker;
 import it.feio.android.omninotes.utils.KeyboardUtils;
+import it.feio.android.omninotes.utils.NoteTransition;
 import it.feio.android.omninotes.utils.PasswordHelper;
 import it.feio.android.omninotes.utils.ReminderHelper;
 import it.feio.android.omninotes.utils.Security;
@@ -257,6 +258,11 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
       KeyboardUtils.hideKeyboard(binding.detailContentCard);
       new Handler().post(() -> KeyboardUtils.hideKeyboard(binding.detailContentCard));
   };
+
+  @Override
+  public Animation onCreateAnimation(int transit, boolean enter, int nextAnim) {
+    return NoteTransition.create(requireContext(), nextAnim, getArguments());
+  }
 
   @Override
   public void onCreate(Bundle savedInstanceState) {

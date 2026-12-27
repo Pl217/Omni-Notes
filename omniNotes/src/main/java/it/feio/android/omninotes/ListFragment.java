@@ -46,6 +46,7 @@ import android.app.Activity;
 import android.app.SearchManager;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.PointF;
 import android.graphics.drawable.AnimationDrawable;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -113,6 +114,7 @@ import it.feio.android.omninotes.utils.AnimationsHelper;
 import it.feio.android.omninotes.utils.IntentChecker;
 import it.feio.android.omninotes.utils.KeyboardUtils;
 import it.feio.android.omninotes.utils.Navigation;
+import it.feio.android.omninotes.utils.NoteTransition;
 import it.feio.android.omninotes.utils.PasswordHelper;
 import it.feio.android.omninotes.utils.ReminderHelper;
 import it.feio.android.omninotes.utils.TagsHelper;
@@ -259,20 +261,21 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
     fab = new Fab(binding.fab.getRoot(), binding.list,
         Prefs.getBoolean(PREF_FAB_EXPANSION_BEHAVIOR, false));
     fab.setOnFabItemClickedListener(id -> {
+      View fabButton = binding.getRoot().findViewById(R.id.fab_expand_menu_button);
       switch (id) {
         case R.id.fab_camera:
           Intent i = mainActivity.getIntent();
           i.setAction(ACTION_FAB_TAKE_PHOTO);
           mainActivity.setIntent(i);
-          editNote(new Note());
+          editNote(new Note(), fabButton);
           break;
         case R.id.fab_checklist:
           Note note = new Note();
           note.setChecklist(true);
-          editNote(note);
+          editNote(note, fabButton);
           break;
         default:
-          editNote(new Note());
+          editNote(new Note(), fabButton);
       }
     });
   }
@@ -507,7 +510,7 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
         // Note single click listener managed by the activity itself
         .setOnItemClickListener((recyclerView, position, view) -> {
           if (getActionMode() == null) {
-            editNote(listAdapter.getItem(position));
+            editNote(listAdapter.getItem(position), view);
             return;
           }
           // If in CAB mode
@@ -887,21 +890,22 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
   }
 
 
-  void editNote(final Note note) {
+  void editNote(final Note note, View tapped) {
+    PointF origin = NoteTransition.originOf(tapped, binding.getRoot());
     if (note.isLocked() && !Prefs.getBoolean("settings_password_access", false)) {
       PasswordHelper.requestPassword(mainActivity, passwordConfirmed -> {
         if (passwordConfirmed.equals(PasswordValidator.Result.SUCCEED)) {
           note.setPasswordChecked(true);
-          editNote2(note);
+          editNote2(note, origin);
         }
       });
     } else {
-      editNote2(note);
+      editNote2(note, origin);
     }
   }
 
 
-  void editNote2(Note note) {
+  private void editNote2(Note note, PointF origin) {
     if (note.get_id() == null) {
       LogDelegate.d("Adding new note");
       // if navigation is a category it will be set into note
@@ -923,9 +927,9 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
 
     // Fragments replacing
     if (isTextSearchResult(note)) {
-      mainActivity.switchToSearch(note, searchQuery);
+      mainActivity.switchToSearch(note, searchQuery, origin);
     } else {
-      mainActivity.switchToDetail(note);
+      mainActivity.switchToDetail(note, origin);
     }
   }
 

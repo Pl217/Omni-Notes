@@ -23,7 +23,10 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
+import android.graphics.RectF;
+import android.os.SystemClock;
 import android.view.View;
+import android.view.animation.Transformation;
 import android.widget.ImageButton;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.GravityCompat;
@@ -32,6 +35,8 @@ import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.checklist.ChecklistView;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.Test;
 import org.robolectric.Robolectric;
 
@@ -55,6 +60,39 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     ChecklistView checklist = activity.findViewById(R.id.checklist);
     assertTrue(checklist.isShown());
     assertEquals("[ ] Milk\n[x] Bread\n[ ] Čokolada", checklist.getText(true, true));
+  }
+
+  @Test
+  public void noteGrowsOutOfTheTappedCard() throws IOException {
+    openAppWithSmallNote();
+    View card = listRow(0);
+    tapFirstNote();
+    View note = (View) activity.findViewById(R.id.detail_root).getParent();
+    float cardMiddle = card.getTop() + card.getHeight() / 2f;
+    List<Float> heights = new ArrayList<>();
+    for (int frame = 0; frame < 20; frame++) {
+      if (frame % 2 == 0) {
+        screenshot("opening-" + frame);
+      }
+      var shown = new Transformation();
+      var animation = note.getAnimation();
+      if (animation != null
+          && animation.getTransformation(SystemClock.uptimeMillis(), shown)) {
+        var place = new RectF(0, 0, note.getWidth(), note.getHeight());
+        shown.getMatrix().mapRect(place);
+        heights.add(place.height() / note.getHeight());
+        assertEquals("The card's place must not move", cardMiddle,
+            place.top + cardMiddle * place.height() / note.getHeight(), 2);
+      }
+      advance(16);
+    }
+
+    assertTrue("Frames: " + heights, heights.size() > 8);
+    assertEquals(0.8f, heights.get(0), 0.05f);
+    for (int i = 1; i < heights.size(); i++) {
+      assertTrue("Must only grow: " + heights, heights.get(i) >= heights.get(i - 1));
+    }
+    assertNull("The animation must end", note.getAnimation());
   }
 
   @Test
