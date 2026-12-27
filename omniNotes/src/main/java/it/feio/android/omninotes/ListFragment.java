@@ -70,6 +70,7 @@ import androidx.appcompat.widget.SearchView;
 import androidx.appcompat.widget.SearchView.OnQueryTextListener;
 import androidx.core.util.Pair;
 import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.DividerItemDecoration;
 import androidx.recyclerview.widget.ItemTouchHelper;
@@ -385,6 +386,21 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
       init();
     } else if (Intent.ACTION_SEARCH.equals(mainActivity.getIntent().getAction())) {
       initNotesList(mainActivity.getIntent());
+    }
+    releaseDrawer();
+  }
+
+
+  /**
+   * Going back while a note is still opening shows this list again without loading it, which is when
+   * the drawer is normally given back.
+   */
+  private void releaseDrawer() {
+    var drawer = (NavigationDrawerFragment) mainActivity.getSupportFragmentManager()
+        .findFragmentById(R.id.navigation_drawer);
+    if (drawer != null && mainActivity.getDrawerLayout().getDrawerLockMode(GravityCompat.START)
+        == DrawerLayout.LOCK_MODE_LOCKED_CLOSED) {
+      drawer.giveBackToList();
     }
   }
 

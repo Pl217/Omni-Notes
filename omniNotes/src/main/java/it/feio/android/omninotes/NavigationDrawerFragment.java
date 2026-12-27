@@ -111,14 +111,20 @@ public class NavigationDrawerFragment extends Fragment {
   }
 
   public void onEvent(NotesLoadedEvent event) {
-    if (mDrawerLayout != null && (!isDoublePanelActive())) {
-        mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
+    giveBackToList();
+    refreshMenus();
+    alreadyInitialized = true;
+  }
+
+  /** Undoes what an opened note does to the drawer and to the button at the top left. */
+  void giveBackToList() {
+    if (mDrawerLayout != null && !isDoublePanelActive()) {
+      mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_UNLOCKED);
     }
     if (getMainActivity().getSupportFragmentManager().getBackStackEntryCount() == 0) {
       init();
+      mDrawerToggle.syncState(); // Shows the menu icon of the new toggle
     }
-    refreshMenus();
-    alreadyInitialized = true;
   }
 
   public void onEvent(SwitchFragmentEvent event) {

@@ -24,11 +24,16 @@ import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
 import android.view.View;
+import android.widget.ImageButton;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.checklist.ChecklistView;
 import java.io.IOException;
 import org.junit.Test;
+import org.robolectric.Robolectric;
 
 public class OpenNoteScreenTest extends BaseScreenTest {
 
@@ -86,13 +91,7 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     advance(50);
     assertListIsFading();
 
-    Toolbar toolbar = activity.findViewById(R.id.toolbar);
-    for (int i = 0; i < toolbar.getChildCount(); i++) {
-      View child = toolbar.getChildAt(i);
-      if (child instanceof android.widget.ImageButton) {
-        child.performClick();
-      }
-    }
+    tapToolbarButton();
 
     assertListLooksAsBefore("arrow-while-opening");
   }
@@ -108,6 +107,28 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     pressBack();
 
     assertListLooksAsBefore("back-while-new-note-opening");
+  }
+
+  /** As after a new installation: without notes. */
+  @Test
+  public void menuOpensAfterDiscardingTheFirstNoteAtOnce() {
+    controller = Robolectric.buildActivity(MainActivity.class).setup();
+    activity = controller.get();
+    waitUntil("the empty list is shown",
+        () -> activity.findViewById(R.id.empty_list) != null
+            && activity.findViewById(R.id.empty_list).isShown());
+    advance(LONGER_THAN_ANY_ANIMATION);
+    listScreen = activity.findViewById(R.id.list_root);
+    activity.findViewById(R.id.fab_expand_menu_button).performLongClick();
+    waitUntil("the new note is created", () -> activity.findViewById(R.id.detail_root) != null);
+    advance(50);
+    assertListIsFading();
+
+    tapToolbarButton();
+    advance(LONGER_THAN_ANY_ANIMATION);
+
+    assertNull("The note must be closed", activity.findViewById(R.id.detail_root));
+    assertMenuOpens();
   }
 
   @Test
@@ -163,5 +184,25 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     assertNull("The note must be closed", activity.findViewById(R.id.detail_root));
     assertTrue("The list must look as it did before, see " + screenshotName + ".png",
         listAfter.sameAs(listBefore));
+    assertMenuOpens();
+  }
+
+  /** The button at the top left has to lead to the menu again, and no longer to the note. */
+  private void assertMenuOpens() {
+    DrawerLayout drawer = activity.findViewById(R.id.drawer_layout);
+    assertEquals("The menu must open by swiping", DrawerLayout.LOCK_MODE_UNLOCKED,
+        drawer.getDrawerLockMode(GravityCompat.START));
+    tapToolbarButton();
+    advance(1_000);
+    assertTrue("The menu must open", drawer.isDrawerOpen(GravityCompat.START));
+  }
+
+  private void tapToolbarButton() {
+    Toolbar toolbar = activity.findViewById(R.id.toolbar);
+    for (int i = 0; i < toolbar.getChildCount(); i++) {
+      if (toolbar.getChildAt(i) instanceof ImageButton button) {
+        button.performClick();
+      }
+    }
   }
 }
