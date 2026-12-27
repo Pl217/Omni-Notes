@@ -53,6 +53,7 @@ import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.models.NoteMerger;
 import it.feio.android.omninotes.models.Stats;
 import it.feio.android.omninotes.models.Tag;
+import it.feio.android.omninotes.search.SearchMatcher;
 import it.feio.android.omninotes.utils.AssetUtils;
 import it.feio.android.omninotes.utils.Navigation;
 import it.feio.android.omninotes.utils.Security;
@@ -70,7 +71,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.regex.Pattern;
-import org.apache.commons.lang3.StringUtils;
 
 
 public class DbHelper extends SQLiteOpenHelper {
@@ -593,7 +593,6 @@ public class DbHelper extends SQLiteOpenHelper {
    * @return Notes list
    */
   public List<Note> getNotesByPattern(String pattern) {
-    String escapedPattern = escapeSql(pattern);
     int navigation = Navigation.getNavigation();
     String whereCondition = " WHERE "
         + KEY_TRASHED + (navigation == Navigation.TRASH ? " IS 1" : " IS NOT 1")
@@ -604,22 +603,22 @@ public class DbHelper extends SQLiteOpenHelper {
         + KEY_CATEGORY_ID
         + " == 0) " : "")
         + (checkNavigation(Navigation.REMINDERS) ? " AND " + KEY_REMINDER
-        + " IS NOT NULL" : "")
-        + " AND ("
-        + " ( " + KEY_LOCKED + " IS NOT 1 AND (" + KEY_TITLE + " LIKE '%" + escapedPattern
-        + "%' ESCAPE '\\' " + " OR "
-        +
-        KEY_CONTENT + " LIKE '%" + escapedPattern + "%' ESCAPE '\\' ))"
-        + " OR ( " + KEY_LOCKED + " = 1 AND " + KEY_TITLE + " LIKE '%" + escapedPattern
-        + "%' ESCAPE '\\' )"
-        + ")";
-    return getNotes(whereCondition, true);
-  }
-
-  static String escapeSql(String pattern) {
-    return StringUtils.replace(pattern, "'", "''")
-        .replace("%", "\\%")
-        .replace("_", "\\_");
+        + " IS NOT NULL" : "");
+    // SQLite would also find the marks of checklist items, and ignores case only for A-Z
+    List<String> found = new ArrayList<>();
+    try (Cursor cursor = getDatabase().rawQuery("SELECT " + KEY_ID + "," + KEY_TITLE + ","
+        + KEY_CONTENT + "," + KEY_CHECKLIST + "," + KEY_LOCKED + " FROM " + TABLE_NOTES
+        + whereCondition, null)) {
+      while (cursor.moveToNext()) {
+        boolean locked = cursor.getInt(4) == 1;
+        if (SearchMatcher.matches(cursor.getString(1), locked ? null : cursor.getString(2),
+            cursor.getInt(3) == 1, pattern)) {
+          found.add(cursor.getString(0));
+        }
+      }
+    }
+    return found.isEmpty() ? new ArrayList<>()
+        : getNotes(" WHERE " + KEY_ID + " IN (" + String.join(",", found) + ")", true);
   }
 
 
