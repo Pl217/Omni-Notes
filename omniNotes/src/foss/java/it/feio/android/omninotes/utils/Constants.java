@@ -18,9 +18,9 @@ package it.feio.android.omninotes.utils;
 
 public interface Constants extends ConstantsBase {
 
-  String TAG = "Omni Notes FOSS";
-  String EXTERNAL_STORAGE_FOLDER = "Omni Notes Foss";
-  String PACKAGE = "it.feio.android.omninotes.foss";
+  String TAG = "Omni Notes++";
+  String EXTERNAL_STORAGE_FOLDER = "Omni Notes++";
+  String PACKAGE = "improved.omninotes";
 
   String CHANNEL_BACKUPS_ID = PACKAGE + ".backups";
   String CHANNEL_REMINDERS_ID = PACKAGE + ".reminders";
