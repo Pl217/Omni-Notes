@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  ~ Copyright (C) 2013-2026 Federico Iosue (omninotes@iosue.it)
+  ~
+  ~ This program is free software: you can redistribute it and/or modify
+  ~ it under the terms of the GNU General Public License as published by
+  ~ the Free Software Foundation, either version 3 of the License, or
+  ~ (at your option) any later version.
+  ~
+  ~ This program is distributed in the hope that it will be useful,
+  ~ but WITHOUT ANY WARRANTY; without even the implied warranty of
+  ~ MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  ~ GNU General Public License for more details.
+  ~
+  ~ You should have received a copy of the GNU General Public License
+  ~ along with this program.  If not, see <http://www.gnu.org/licenses/>.
+  -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+  xmlns:app="http://schemas.android.com/apk/res-auto">
+
+  <item
+    android:id="@+id/search_previous"
+    android:icon="@drawable/ic_search_previous"
+    android:title="@string/search_previous"
+    app:showAsAction="always" />
+  <item
+    android:id="@+id/search_next"
+    android:icon="@drawable/ic_search_next"
+    android:title="@string/search_next"
+    app:showAsAction="always" />
+  <item
+    android:id="@+id/search_close"
+    android:icon="@drawable/ic_search_close"
+    android:title="@string/search_close"
+    app:showAsAction="always" />
+</menu>

@@ -24,6 +24,9 @@ import android.graphics.Rect;
 import android.os.Bundle;
 import android.text.Layout;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
@@ -59,6 +62,7 @@ public class SearchFragment extends Fragment {
 
   private static final String TERM = "search_term";
   private static final String CURRENT = "search_current";
+  private static final int DISABLED_ALPHA = 80;
 
   private FragmentSearchBinding binding;
   private LinearLayoutManager layoutManager;
@@ -109,12 +113,40 @@ public class SearchFragment extends Fragment {
     setUpList();
     SearchHighlighter.setFont(binding.searchTitle, "RobotoSlab-Bold.ttf");
     binding.searchTerm.setText(term);
-    binding.searchPrevious.setOnClickListener(v -> move(-1));
-    binding.searchNext.setOnClickListener(v -> move(1));
-    setEnabled(binding.searchPrevious, searched.getMatchCount() > 1);
-    setEnabled(binding.searchNext, searched.getMatchCount() > 1);
-    binding.searchClose.setOnClickListener(v -> close());
+    // The matches are known now, so that the buttons can be enabled or not
+    setHasOptionsMenu(true);
     showCurrent();
+  }
+
+  @Override
+  public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+    inflater.inflate(R.menu.menu_search_view, menu);
+    boolean canMove = searched != null && searched.getMatchCount() > 1;
+    setEnabled(menu.findItem(R.id.search_previous), canMove);
+    setEnabled(menu.findItem(R.id.search_next), canMove);
+  }
+
+  private static void setEnabled(MenuItem button, boolean enabled) {
+    button.setEnabled(enabled);
+    button.getIcon().mutate().setAlpha(enabled ? 255 : DISABLED_ALPHA);
+  }
+
+  @Override
+  public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    if (binding == null || searched == null) {
+      return super.onOptionsItemSelected(item);
+    }
+    int id = item.getItemId();
+    if (id == R.id.search_previous) {
+      move(-1);
+    } else if (id == R.id.search_next) {
+      move(1);
+    } else if (id == R.id.search_close) {
+      close();
+    } else {
+      return super.onOptionsItemSelected(item);
+    }
+    return true;
   }
 
   @Override
@@ -239,11 +271,6 @@ public class SearchFragment extends Fragment {
       place.putInt(PLACE_TOP, row.getTop());
     }
     ((MainActivity) requireActivity()).switchFromSearchToDetail(note, place);
-  }
-
-  private static void setEnabled(View button, boolean enabled) {
-    button.setEnabled(enabled);
-    button.setAlpha(enabled ? 1 : 0.3f);
   }
 
   private void leave() {

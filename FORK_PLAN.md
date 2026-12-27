@@ -59,7 +59,8 @@ test, and add, edit, tick, reorder, delete, undo, rotate and save keep every ite
 Search stays global. Opening a result shows the note in a search view:
 
 - [x] All matches highlighted, the current one more strongly, and the first scrolled into view.
-- [x] Bar with the search term, a counter such as "3 of 12", previous, next and close.
+- [x] Previous, next and close buttons in the top bar; the search term and a counter such as
+      "3 of 12" at the bottom.
 - [x] Close shows the normal note at the same place. Back returns to the results.
 - [x] Works for text notes, checklists and titles.
 - [x] Notes opened any other way, including from tag and "uncompleted checklists"

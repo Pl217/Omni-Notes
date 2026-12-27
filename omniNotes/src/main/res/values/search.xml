@@ -22,6 +22,4 @@
 
   <color name="search_match">#FFF59D</color>
   <color name="search_current_match">#FF9800</color>
-
-  <dimen name="search_bar_height">48dp</dimen>
 </resources>

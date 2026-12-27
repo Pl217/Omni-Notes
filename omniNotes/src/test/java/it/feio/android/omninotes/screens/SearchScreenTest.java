@@ -265,6 +265,9 @@ public class SearchScreenTest extends BaseScreenTest {
     search("tea");
     openFirstResult();
     assertCounter("1 of 1");
+    assertFalse(activity.findViewById(R.id.search_next).isEnabled());
+    assertFalse(activity.findViewById(R.id.search_previous).isEnabled());
+    assertTrue(activity.findViewById(R.id.search_close).isEnabled());
     pressBack();
     assertResultsShown();
   }
@@ -370,6 +373,7 @@ public class SearchScreenTest extends BaseScreenTest {
 
   private void assertResultsShown() {
     waitUntil("the search view is gone", () -> activity.findViewById(R.id.search_root) == null
+        && activity.findViewById(R.id.search_close) == null
         && activity.findViewById(R.id.detail_root) == null
         && activity.findViewById(R.id.list) != null);
     waitForResults();
@@ -403,6 +407,8 @@ public class SearchScreenTest extends BaseScreenTest {
   }
 
   private void tap(int button) {
+    assertTrue("In the top bar", activity.findViewById(button).getParent().getParent()
+        == activity.findViewById(R.id.toolbar));
     assertTrue(activity.findViewById(button).performClick());
     advance(100);
   }
