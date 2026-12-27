@@ -94,7 +94,7 @@ public class NoteListReminderRefreshTest extends BaseEspressoTest {
     assertTrue(Long.parseLong(alarm) > System.currentTimeMillis());
   }
 
-  private static ViewAction waitUntilLastNoteHasAlarm() {
+  private ViewAction waitUntilLastNoteHasAlarm() {
     return new ViewAction() {
       @Override
       public Matcher<View> getConstraints() {
@@ -111,8 +111,11 @@ public class NoteListReminderRefreshTest extends BaseEspressoTest {
         uiController.loopMainThreadUntilIdle();
         long deadline = System.currentTimeMillis() + UI_TIMEOUT;
         while (System.currentTimeMillis() < deadline) {
-          RecyclerView list = view.getRootView().findViewById(R.id.list);
-          if (list != null && list.getAdapter() instanceof NoteAdapter) {
+          // The given view can belong to the reminder dialog, if that is still closing
+          var activity = activityRule.getActivity();
+          RecyclerView list = activity.findViewById(R.id.list);
+          if (activity.hasWindowFocus() && list != null
+              && list.getAdapter() instanceof NoteAdapter) {
             var notes = ((NoteAdapter) list.getAdapter()).getNotes();
             if (!notes.isEmpty() && notes.get(notes.size() - 1).getAlarm() != null) {
               return;
@@ -120,7 +123,9 @@ public class NoteListReminderRefreshTest extends BaseEspressoTest {
           }
           uiController.loopMainThreadForAtLeast(POLL_INTERVAL);
         }
-        throw new AssertionError("The last list row was not updated with the reminder");
+        throw new AssertionError("The last list row was not updated with the reminder. Saved reminder: "
+            + dbHelper.getNote(note.get_id()).getAlarm() + ", now: " + System.currentTimeMillis()
+            + ", list in front: " + activityRule.getActivity().hasWindowFocus());
       }
     };
   }
