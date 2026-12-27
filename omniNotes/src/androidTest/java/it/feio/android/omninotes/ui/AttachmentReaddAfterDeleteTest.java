@@ -41,6 +41,7 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.net.Uri;
 import android.provider.MediaStore;
+import android.view.View;
 import androidx.test.espresso.NoMatchingViewException;
 import androidx.test.espresso.PerformException;
 import androidx.test.espresso.intent.Intents;
@@ -58,6 +59,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.lang.reflect.Field;
 import java.util.List;
+import org.hamcrest.Matcher;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -69,6 +71,7 @@ import org.junit.runner.RunWith;
 public class AttachmentReaddAfterDeleteTest extends BaseEspressoTest {
 
   private static final long TIMEOUT_MS = 5000;
+  private static final long DELETE_TIMEOUT_MS = 20_000;
 
   private File sourceImage;
   private File deletedAttachmentFile;
@@ -186,24 +189,33 @@ public class AttachmentReaddAfterDeleteTest extends BaseEspressoTest {
   }
 
   private void deleteAllAttachments() {
-    long deadline = System.currentTimeMillis() + TIMEOUT_MS;
-    while (true) {
+    // Thumbnail loading can rebind the grid item during the long-click, and its trailing touch can
+    // dismiss the popup as soon as it appears. So each round does the step that is due now.
+    long deadline = System.currentTimeMillis() + DELETE_TIMEOUT_MS;
+    while (!isShown(withText(R.string.confirm))) {
       try {
-        // On small screens the grid can be taller than its scrolling viewport, so the
-        // regular longClick() would fail Espresso's 90% visibility constraint.
-        onData(anything()).inAdapterView(withId(R.id.gridview)).atPosition(0)
-            .perform(getLongClickAction());
-        onView(withText("Delete All")).perform(click());
-        break;
+        if (isShown(withText("Delete All"))) {
+          onView(withText("Delete All")).perform(click());
+        } else {
+          // On small screens the grid can be taller than its scrolling viewport, so the
+          // regular longClick() would fail Espresso's 90% visibility constraint.
+          onData(anything()).inAdapterView(withId(R.id.gridview)).atPosition(0)
+              .perform(getLongClickAction());
+        }
       } catch (NoMatchingViewException | PerformException e) {
-        // Thumbnail loading can rebind the grid item during the long-click, and its trailing
-        // touch can dismiss the popup as soon as it appears.
         if (System.currentTimeMillis() >= deadline) {
           throw e;
         }
       }
+      assertTrue("the confirmation did not appear", System.currentTimeMillis() < deadline);
     }
     onView(withText(R.string.confirm)).perform(click());
+  }
+
+  private static boolean isShown(Matcher<View> matcher) {
+    boolean[] shown = new boolean[1];
+    onView(matcher).check((view, notFound) -> shown[0] = view != null && view.isShown());
+    return shown[0];
   }
 
   private void saveAndExit(DetailFragment fragment) {
