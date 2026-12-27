@@ -261,7 +261,13 @@ public class DiscardAfterReminderTest extends BaseEspressoTest {
         throw new AssertionError(e);
       }
     });
-    onView(withText(R.string.ok)).inRoot(isDialog()).perform(click());
+    // Not a tap: it can miss when the dialog moves because the keyboard is closing
+    onView(withText(R.string.ok)).inRoot(isDialog()).check((button, notFound) -> {
+      if (notFound != null) {
+        throw notFound;
+      }
+      assertTrue("OK must react to a click", button.performClick());
+    });
   }
 
   private void cancelNotifications() {
