@@ -48,6 +48,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Show failed tests on the run page
+        if: failure()
+        run: .github/show-failures.sh omniNotes/build/test-results
+
       - name: Upload test reports and screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -114,6 +118,10 @@ jobs:
             adb shell am force-stop it.feio.android.omninotes.alpha || true
             ./gradlew -Pandroid.testInstrumentationRunnerArguments.notAnnotation=androidx.test.filters.FlakyTest,androidx.test.filters.LargeTest :omniNotes:connectedAlphaDebugAndroidTest --stacktrace
 
+      - name: Show failed tests on the run page
+        if: failure()
+        run: .github/show-failures.sh omniNotes/build/outputs/androidTest-results
+
       - name: Upload test reports
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -173,5 +181,9 @@ jobs:
             sed -n 's/.*certificate SHA-256 digest/SHA-256 of the certificate/p' certificate.txt
             echo '```'
           } > notes.md
-          gh release create "v$VERSION" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Omni Notes++ $VERSION" --notes-file notes.md
+          if ! gh release create "v$VERSION" "$APK" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Omni Notes++ $VERSION" --notes-file notes.md 2> error.txt; then
+            cat error.txt
+            echo "::error::Publishing failed: $(head -n 1 error.txt)"
+            exit 1
+          fi
