@@ -160,6 +160,7 @@ public abstract class BaseScreenTest {
   }
 
   protected Bitmap screenshot(View screen, String name) throws IOException {
+    waitUntil("the screen has its size", () -> screen.getWidth() > 0 && screen.getHeight() > 0);
     Bitmap bitmap = Bitmap.createBitmap(screen.getWidth(), screen.getHeight(),
         Bitmap.Config.ARGB_8888);
     screen.draw(new Canvas(bitmap));
