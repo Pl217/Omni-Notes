@@ -58,7 +58,42 @@ public class DateUtilsTest {
     var nextMinute = DateUtils.getNextMinute();
 
     assertTrue(Calendar.getInstance().getTimeInMillis() < nextMinute);
-    assertTrue(nextMinute < Calendar.getInstance().getTimeInMillis() + 61 * 1000);
+    assertTrue(nextMinute < Calendar.getInstance().getTimeInMillis() + 121 * 1000);
+  }
+
+  @Test
+  public void nextMinuteIsFullAndLeavesTimeToConfirm() {
+    long start = 1_800_000_000_000L; // A full minute
+    for (long now : new long[]{start, start + 1, start + 30_000, start + 59_999}) {
+      long nextMinute = DateUtils.getNextMinute(now);
+      assertEquals(0, nextMinute % 60_000);
+      assertTrue(nextMinute - now > 60_000 && nextMinute - now <= 120_000);
+    }
+  }
+
+  /** The minute changes between suggesting the time and showing it. */
+  @Test
+  public void suggestedTimeIsNotPastWhenTheMinuteChangesMeanwhile() {
+    long now = 1_800_000_000_000L + 59_900;
+    var suggested = DateUtils.getCalendar(DateUtils.getNextMinute(now));
+    var pickerDate = DateUtils.getCalendar(now + 400);
+
+    long picked = DateUtils.getPickedTime(pickerDate, suggested.get(Calendar.HOUR_OF_DAY),
+        suggested.get(Calendar.MINUTE));
+
+    assertTrue(picked > now + 60_000);
+    assertEquals(suggested.getTimeInMillis(), picked);
+  }
+
+  @Test
+  public void pickedTimeStartsAtTheFullMinute() {
+    var date = Calendar.getInstance();
+    date.set(2027, Calendar.MARCH, 4, 1, 2, 40);
+    var expected = Calendar.getInstance();
+    expected.clear();
+    expected.set(2027, Calendar.MARCH, 4, 12, 5, 0);
+
+    assertEquals(expected.getTimeInMillis(), DateUtils.getPickedTime(date, 12, 5));
   }
 
   @Test
@@ -67,14 +102,14 @@ public class DateUtilsTest {
     assertEquals(nextHour, DateUtils.getPresetReminder(nextHour));
 
     var previousMinute = Calendar.getInstance().getTimeInMillis() - 60 * 1000;
-    var nextMinute = Calendar.getInstance().getTimeInMillis() + 61 * 1000;
+    var nextMinute = Calendar.getInstance().getTimeInMillis() + 121 * 1000;
     var presetReminder = DateUtils.getPresetReminder(previousMinute);
     assertTrue(Calendar.getInstance().getTimeInMillis() < presetReminder && presetReminder < nextMinute);
   }
 
   @Test
   public void getPresetReminderManagesInvalidAlarms() {
-    var nextMinute = Calendar.getInstance().getTimeInMillis() + 61 * 1000;
+    var nextMinute = Calendar.getInstance().getTimeInMillis() + 121 * 1000;
 
     for (String invalidAlarm : new String[]{null, "", "invalid", "99999999999999999999"}) {
       var presetReminder = DateUtils.getPresetReminder(invalidAlarm);

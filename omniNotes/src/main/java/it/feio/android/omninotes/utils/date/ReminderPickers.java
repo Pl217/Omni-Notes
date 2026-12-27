@@ -63,15 +63,13 @@ public class ReminderPickers {
       @Override
       public void onDateTimeRecurrenceSet(SelectedDate selectedDate, int hourOfDay, int minute,
           SublimeRecurrencePicker.RecurrenceOption recurrenceOption, String recurrenceRule) {
-        Calendar reminder = selectedDate.getFirstDate();
-        reminder.set(Calendar.HOUR_OF_DAY, hourOfDay);
-        reminder.set(Calendar.MINUTE, minute);
-        if (reminder.getTimeInMillis() < System.currentTimeMillis()) {
+        long reminder = DateUtils.getPickedTime(selectedDate.getFirstDate(), hourOfDay, minute);
+        if (reminder < System.currentTimeMillis()) {
           Snackbar.make(mActivity.findViewById(android.R.id.content),mActivity.getString(R.string.past_reminder_set), Snackbar.LENGTH_LONG).show();
           return;
         }
 
-        mOnReminderPickedListener.onReminderPicked(reminder.getTimeInMillis());
+        mOnReminderPickedListener.onReminderPicked(reminder);
         mOnReminderPickedListener.onRecurrenceReminderPicked(
                 RecurrenceHelper.buildRecurrenceRuleByRecurrenceOptionAndRule(recurrenceOption, recurrenceRule));
       }

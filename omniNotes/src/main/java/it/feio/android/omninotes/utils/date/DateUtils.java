@@ -150,8 +150,28 @@ public class DateUtils {
   }
 
 
+  /**
+   * Returns the first full minute that is at least a minute away, so there is time to confirm it
+   */
   public static long getNextMinute() {
-    return Calendar.getInstance().getTimeInMillis() + 1000 * 60;
+    return getNextMinute(Calendar.getInstance().getTimeInMillis());
+  }
+
+  static long getNextMinute(long now) {
+    long minute = 60 * 1000L;
+    return (now / minute + 2) * minute;
+  }
+
+  /**
+   * Returns the start of the picked minute. The date picker fills the seconds in from the clock.
+   */
+  static long getPickedTime(Calendar date, int hourOfDay, int minute) {
+    Calendar picked = (Calendar) date.clone();
+    picked.set(Calendar.HOUR_OF_DAY, hourOfDay);
+    picked.set(Calendar.MINUTE, minute);
+    picked.set(Calendar.SECOND, 0);
+    picked.set(Calendar.MILLISECOND, 0);
+    return picked.getTimeInMillis();
   }
 
   /**
