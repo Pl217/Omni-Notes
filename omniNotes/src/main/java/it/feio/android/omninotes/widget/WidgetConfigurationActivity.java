@@ -19,6 +19,7 @@ package it.feio.android.omninotes.widget;
 
 import android.app.Activity;
 import android.appwidget.AppWidgetManager;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
@@ -28,6 +29,7 @@ import android.widget.RadioGroup;
 import android.widget.Spinner;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.db.DbHelper;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.models.Category;
 import it.feio.android.omninotes.models.adapters.CategoryBaseAdapter;
@@ -41,6 +43,11 @@ public class WidgetConfigurationActivity extends Activity {
   private String sqlCondition;
   private RadioGroup mRadioGroup;
 
+
+  @Override
+  protected void attachBaseContext(Context newBase) {
+    super.attachBaseContext(LanguageHelper.withChosenLanguage(newBase));
+  }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {

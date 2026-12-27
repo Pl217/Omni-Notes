@@ -22,6 +22,7 @@ import static it.feio.android.omninotes.utils.ConstantsBase.PREF_NAVIGATION;
 import static java.lang.Integer.parseInt;
 
 import android.app.Dialog;
+import android.content.Context;
 import android.graphics.Point;
 import android.graphics.PorterDuff;
 import android.os.Bundle;
@@ -40,6 +41,7 @@ import de.greenrobot.event.EventBus;
 import it.feio.android.omninotes.async.bus.CategoriesUpdatedEvent;
 import it.feio.android.omninotes.databinding.ActivityCategoryBinding;
 import it.feio.android.omninotes.db.DbHelper;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.models.Category;
 import it.feio.android.omninotes.utils.Display;
@@ -57,6 +59,11 @@ public class CategoryActivity extends AppCompatActivity implements
 
   private Category category;
   private int selectedColor;
+
+  @Override
+  protected void attachBaseContext(Context newBase) {
+    super.attachBaseContext(LanguageHelper.withChosenLanguage(newBase));
+  }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {

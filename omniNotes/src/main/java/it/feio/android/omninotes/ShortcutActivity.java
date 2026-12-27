@@ -20,11 +20,18 @@ package it.feio.android.omninotes;
 import static it.feio.android.omninotes.utils.ConstantsBase.ACTION_SHORTCUT_WIDGET;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 
 
 public class ShortcutActivity extends Activity {
+
+  @Override
+  protected void attachBaseContext(Context newBase) {
+    super.attachBaseContext(LanguageHelper.withChosenLanguage(newBase));
+  }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {

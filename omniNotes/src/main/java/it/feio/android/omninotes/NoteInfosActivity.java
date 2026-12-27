@@ -20,10 +20,12 @@ package it.feio.android.omninotes;
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_NOTE;
 
 import android.app.Activity;
+import android.content.Context;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 import it.feio.android.omninotes.databinding.ActivityNoteInfosBinding;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.helpers.NotesHelper;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.models.StatsSingleNote;
@@ -34,6 +36,11 @@ import org.apache.commons.lang3.StringUtils;
 public class NoteInfosActivity extends Activity {
 
   private ActivityNoteInfosBinding binding;
+
+  @Override
+  protected void attachBaseContext(Context newBase) {
+    super.attachBaseContext(LanguageHelper.withChosenLanguage(newBase));
+  }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {

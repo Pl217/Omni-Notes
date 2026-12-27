@@ -20,6 +20,7 @@ package it.feio.android.omninotes.intro;
 import static it.feio.android.omninotes.helpers.BuildHelper.isDebugBuild;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_TOUR_COMPLETE;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.View;
 import androidx.activity.OnBackPressedCallback;
@@ -28,9 +29,15 @@ import androidx.core.view.WindowInsetsCompat;
 import com.github.paolorotolo.appintro.AppIntro2;
 import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.R;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 
 
 public class IntroActivity extends AppIntro2 {
+
+  @Override
+  protected void attachBaseContext(Context newBase) {
+    super.attachBaseContext(LanguageHelper.withChosenLanguage(newBase));
+  }
 
   @Override
   public void init(Bundle savedInstanceState) {

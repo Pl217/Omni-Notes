@@ -19,7 +19,6 @@ package it.feio.android.omninotes;
 
 import static it.feio.android.omninotes.helpers.BuildHelper.isDebugBuild;
 import static it.feio.android.omninotes.utils.Constants.PACKAGE;
-import static it.feio.android.omninotes.utils.ConstantsBase.PREF_LANG;
 
 import android.content.Context;
 import android.content.res.Configuration;
@@ -43,6 +42,7 @@ public class OmniNotes extends MultiDexApplication {
     super.onCreate();
     mContext = getApplicationContext();
     initSharedPreferences();
+    LanguageHelper.updateLanguage(this, null);
     enableStrictMode();
     new NotificationsHelper(this).initNotificationChannels();
   }
@@ -65,8 +65,7 @@ public class OmniNotes extends MultiDexApplication {
   @Override
   public void onConfigurationChanged(Configuration newConfig) {
     super.onConfigurationChanged(newConfig);
-    String language = Prefs.getString(PREF_LANG, "");
-    LanguageHelper.updateLanguage(this, language);
+    LanguageHelper.updateLanguage(this, null);
   }
 
 }

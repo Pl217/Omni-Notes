@@ -23,6 +23,7 @@ import static it.feio.android.omninotes.utils.ConstantsBase.GALLERY_TITLE;
 import static it.feio.android.omninotes.utils.ConstantsBase.MIME_TYPE_VIDEO;
 import static it.feio.android.omninotes.utils.StorageHelper.getMimeType;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -36,6 +37,7 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.viewpager.widget.ViewPager.OnPageChangeListener;
 import it.feio.android.omninotes.databinding.ActivityGalleryBinding;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.models.Attachment;
 import it.feio.android.omninotes.models.listeners.OnViewTouchedListener;
@@ -90,6 +92,11 @@ public class GalleryActivity extends AppCompatActivity {
       }
     }
   };
+
+  @Override
+  protected void attachBaseContext(Context newBase) {
+    super.attachBaseContext(LanguageHelper.withChosenLanguage(newBase));
+  }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {

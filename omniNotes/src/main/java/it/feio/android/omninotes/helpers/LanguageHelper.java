@@ -36,23 +36,32 @@ import lombok.experimental.UtilityClass;
 public class LanguageHelper {
 
   /**
-   * Updates default language with forced one
+   * Gives a screen the language chosen in the app. Every screen must pass its base context through
+   * here in attachBaseContext(). The language becomes part of the screen's own settings, so Android
+   * keeps it when it changes the other ones, for example the size of the window in split view.
+   */
+  public static Context withChosenLanguage(Context base) {
+    String language = Prefs.getString(PREF_LANG, "");
+    if (TextUtils.isEmpty(language)) {
+      return base;
+    }
+    Configuration onlyLanguage = new Configuration();
+    onlyLanguage.fontScale = 0; // Not set, otherwise it would replace the chosen text size
+    onlyLanguage.setLocale(getLocale(language));
+    return base.createConfigurationContext(onlyLanguage);
+  }
+
+  /**
+   * Sets the given language, or the already chosen one if there is none given, for texts outside of
+   * the screens. Android undoes this whenever its settings change.
    */
   @SuppressLint("ApplySharedPref")
   public static Context updateLanguage(Context ctx, String lang) {
-    String language = Prefs.getString(PREF_LANG, "");
-
-    Locale locale = null;
-    if (TextUtils.isEmpty(language) && lang == null) {
-      locale = Locale.getDefault();
-    } else if (lang != null) {
-      locale = getLocale(lang);
+    if (lang != null) {
       Prefs.edit().putString(PREF_LANG, lang).commit();
-    } else if (!TextUtils.isEmpty(language)) {
-      locale = getLocale(language);
     }
-
-    return setLocale(ctx, locale);
+    String language = Prefs.getString(PREF_LANG, "");
+    return TextUtils.isEmpty(language) ? ctx : setLocale(ctx, getLocale(language));
   }
 
   public static Context resetSystemLanguage(Context ctx) {
@@ -62,8 +71,8 @@ public class LanguageHelper {
   }
 
   private static Context setLocale(Context context, Locale locale) {
-    Configuration configuration = context.getResources().getConfiguration();
-    configuration.locale = locale;
+    Configuration configuration = new Configuration(context.getResources().getConfiguration());
+    configuration.setLocale(locale);
     context.getResources().updateConfiguration(configuration, null);
     return context;
   }

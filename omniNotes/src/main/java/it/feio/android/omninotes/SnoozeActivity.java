@@ -35,6 +35,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.async.notes.SaveNoteTask;
 import it.feio.android.omninotes.db.DbHelper;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.models.listeners.OnReminderPickedListener;
 import it.feio.android.omninotes.utils.ReminderHelper;
@@ -70,6 +71,11 @@ public class SnoozeActivity extends AppCompatActivity implements OnReminderPicke
     note.setAlarm(reminder);
     SaveNoteTask.forSnooze().executeOnExecutor(AsyncTask.THREAD_POOL_EXECUTOR, note);
     ReminderHelper.showReminderMessage(String.valueOf(reminder));
+  }
+
+  @Override
+  protected void attachBaseContext(Context newBase) {
+    super.attachBaseContext(LanguageHelper.withChosenLanguage(newBase));
   }
 
   @Override

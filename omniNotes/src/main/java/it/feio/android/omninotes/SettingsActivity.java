@@ -17,6 +17,7 @@
 
 package it.feio.android.omninotes;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.View;
 import androidx.activity.OnBackPressedCallback;
@@ -27,6 +28,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import de.keyboardsurfer.android.widget.crouton.Crouton;
 import de.keyboardsurfer.android.widget.crouton.Style;
 import it.feio.android.omninotes.databinding.ActivitySettingsBinding;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -38,6 +40,11 @@ public class SettingsActivity extends AppCompatActivity implements
 
   private ActivitySettingsBinding binding;
 
+
+  @Override
+  protected void attachBaseContext(Context newBase) {
+    super.attachBaseContext(LanguageHelper.withChosenLanguage(newBase));
+  }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {

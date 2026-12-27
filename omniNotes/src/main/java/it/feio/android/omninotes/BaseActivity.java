@@ -58,8 +58,7 @@ public class BaseActivity extends AppCompatActivity {
 
   @Override
   protected void attachBaseContext(Context newBase) {
-    Context context = LanguageHelper.updateLanguage(newBase, null);
-    super.attachBaseContext(context);
+    super.attachBaseContext(LanguageHelper.withChosenLanguage(newBase));
   }
 
   @Override

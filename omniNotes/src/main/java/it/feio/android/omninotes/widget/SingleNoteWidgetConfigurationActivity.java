@@ -40,6 +40,7 @@ import android.widget.Toast;
 import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.db.DbHelper;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.utils.Navigation;
 import it.feio.android.omninotes.utils.TextHelper;
@@ -54,6 +55,11 @@ public class SingleNoteWidgetConfigurationActivity extends Activity {
   private Note selectedNote;
   private Button confirmButton;
   private NotesAdapter adapter;
+
+  @Override
+  protected void attachBaseContext(Context newBase) {
+    super.attachBaseContext(LanguageHelper.withChosenLanguage(newBase));
+  }
 
   @Override
   protected void onCreate(Bundle savedInstanceState) {
