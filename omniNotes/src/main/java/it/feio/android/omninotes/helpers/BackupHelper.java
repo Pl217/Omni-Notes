@@ -24,10 +24,12 @@ import static it.feio.android.omninotes.OmniNotes.getAppContext;
 import static it.feio.android.omninotes.utils.ConstantsBase.DATABASE_NAME;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_BACKUP_FOLDER_URI;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_PASSWORD;
+import static java.util.Arrays.asList;
 import static java.util.stream.Collectors.toList;
 
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.text.TextUtils;
 import android.webkit.MimeTypeMap;
 import androidx.annotation.NonNull;
@@ -51,9 +53,11 @@ import java.io.IOException;
 import java.net.URI;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import lombok.experimental.UtilityClass;
@@ -63,6 +67,12 @@ import org.bitbucket.cowwoc.diffmatchpatch.DiffMatchPatch;
 
 @UtilityClass
 public final class BackupHelper {
+
+  /**
+   * Folders that hold backups: the one of this app and the one of the original Omni Notes
+   */
+  private static final Set<String> BACKUP_FOLDER_NAMES = new HashSet<>(
+      asList(Constants.EXTERNAL_STORAGE_FOLDER, "Omni Notes"));
 
   public static void exportNotes(DocumentFileCompat backupDir) {
     backupDir.createFile("", ".nomedia");
@@ -210,7 +220,7 @@ public final class BackupHelper {
     AtomicBoolean result = new AtomicBoolean(true);
     File attachmentsDir = StorageHelper.getAttachmentDir();
     var backupAttachmentsDir = backupDir.findFile(attachmentsDir.getName());
-    if (!backupAttachmentsDir.exists()) {
+    if (backupAttachmentsDir == null || !backupAttachmentsDir.exists()) {
       return false;
     }
 
@@ -240,9 +250,22 @@ public final class BackupHelper {
       var backupedAttachment = backupedAttachments.stream().filter(ba -> attachmentName.equals(ba.getName()))
           .findFirst().get();
       DocumentFileHelper.copyFileTo(getAppContext(), backupedAttachment, destinationAttachment);
+      pointToImportedFile(attachment, destinationAttachment);
     } catch (Exception e) {
       LogDelegate.e("Error importing the attachment " + attachment.getUri().getPath(), e);
       throw new BackupAttachmentException(e);
+    }
+  }
+
+  /**
+   * Backups contain the full path of each attachment. In one made by another app, such as the
+   * original Omni Notes, it leads to that app's private folder, which this app can't read.
+   */
+  private static void pointToImportedFile(Attachment attachment, File importedFile) {
+    var importedUri = Uri.fromFile(importedFile);
+    if (!importedUri.equals(attachment.getUri())) {
+      attachment.setUri(importedUri);
+      DbHelper.getInstance().updateAttachment(attachment);
     }
   }
 
@@ -289,19 +312,34 @@ public final class BackupHelper {
     var currentlySelected = DocumentFileCompat.Companion.fromTreeUri(getAppContext(),
         intent.getData());
 
-    // Selected a folder already name "Omni Notes" (ex. from previous backups)
-    if(Constants.EXTERNAL_STORAGE_FOLDER.equals(currentlySelected.getName())) {
-      Prefs.putString(PREF_BACKUP_FOLDER_URI, currentlySelected.getUri().toString());
-      return currentlySelected;
-    } else {
-      var childFolder = currentlySelected.findFile(Constants.EXTERNAL_STORAGE_FOLDER);
-      if (childFolder == null || !childFolder.isDirectory()) {
-        childFolder = DocumentFileCompat.Companion.fromTreeUri(context, intent.getData())
-            .createDirectory(Constants.EXTERNAL_STORAGE_FOLDER);
-      }
-      Prefs.putString(PREF_BACKUP_FOLDER_URI, childFolder.getUri().toString());
-      return childFolder;
+    var backupFolder = getOrCreateBackupFolder(currentlySelected);
+    Prefs.putString(PREF_BACKUP_FOLDER_URI, backupFolder.getUri().toString());
+    return backupFolder;
+  }
+
+  /**
+   * Uses the selected folder itself if it already holds backups of this app or of the original one,
+   * otherwise the folder of this app inside it.
+   */
+  static DocumentFileCompat getOrCreateBackupFolder(DocumentFileCompat selected) {
+    if (BACKUP_FOLDER_NAMES.contains(selected.getName())) {
+      return selected;
     }
+    var childFolder = selected.findFile(Constants.EXTERNAL_STORAGE_FOLDER);
+    return childFolder != null && childFolder.isDirectory() ? childFolder
+        : selected.createDirectory(Constants.EXTERNAL_STORAGE_FOLDER);
+  }
+
+  /**
+   * Every backup is a folder. A backup folder inside the given one is not a backup: restoring it
+   * would do nothing and deleting it would delete all the backups in it.
+   */
+  public static List<String> getBackupNames(DocumentFileCompat backupFolder) {
+    return backupFolder.listFiles().stream()
+        .filter(DocumentFileCompat::isDirectory)
+        .map(DocumentFileCompat::getName)
+        .filter(name -> !BACKUP_FOLDER_NAMES.contains(name))
+        .collect(toList());
   }
 
 //  public static List<LinkedList<DiffMatchPatch.Diff>> integrityCheck(File backupDir) {
