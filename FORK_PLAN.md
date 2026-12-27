@@ -4,7 +4,7 @@ What this fork changes compared with [Omni-Notes](https://github.com/federicoios
 why, and how each change is checked. Changes are not aimed at upstream PRs, but
 upstream releases are merged in regularly, so keep edits to existing files small.
 
-Status: sections 2, 3, 4 and 5 are done. Left: the signing key and the first release.
+Status: everything planned here is done. The first release is 6.5.2-1.
 
 ## 1. Fork basics
 
@@ -12,9 +12,8 @@ Status: sections 2, 3, 4 and 5 are done. Left: the signing key and the first rel
       flavor, so it installs beside the official app.
 - [x] Build and test tooling in Docker, with screen tests that need no emulator.
 - [x] GitHub Actions: test every push (`.github/workflows/main.yml`).
-- [ ] GitHub Actions: build, sign and publish an APK when the version is new
-      (`release` in `.github/workflows/main.yml`). Written, but needs the signing key and a first
-      release.
+- [x] GitHub Actions: build, sign and publish an APK when the version is new
+      (`release` in `.github/workflows/main.yml`).
 - [x] Drop the SonarCloud step, which needs the upstream maintainer's token.
 
 ## 2. Bug: white screen after going back too early (fixed)
@@ -137,6 +136,9 @@ installs over the previous version.
 The signing key is in the `release` environment on GitHub, as the secrets `KEYSTORE_BASE64`
 and `KEYSTORE_PASSWORD`. **Keep a copy of the key and its password elsewhere:** GitHub never
 shows them again, and without them no update can be installed over the existing app.
+
+The SHA-256 of its certificate is public, stated in every release, and must never change:
+`8f0f9f69df597c054f80fbb4ab2d9de46a8dcbc772b0c026dd8100a4b4736e2c`
 
 ## Keeping up with upstream
 
