@@ -454,13 +454,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
       });
     }
 
-    // NotificationServiceListener shortcut
-    final Preference norificationServiceListenerPreference = findPreference(
-        "settings_notification_service_listener");
-    if (norificationServiceListenerPreference != null) {
-      getPreferenceScreen().removePreference(norificationServiceListenerPreference);
-    }
-
     // Changelog
     Preference changelog = findPreference("settings_changelog");
     if (changelog != null) {

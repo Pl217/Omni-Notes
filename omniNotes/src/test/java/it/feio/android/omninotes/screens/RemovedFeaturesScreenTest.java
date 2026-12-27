@@ -100,6 +100,14 @@ public class RemovedFeaturesScreenTest extends BaseScreenTest {
   }
 
   @Test
+  public void notificationSettingsHaveNoListener() throws Exception {
+    var settings = openSettings("settings_notifications");
+    assertEquals(null, settings.findPreference("settings_notification_service_listener"));
+    assertEquals("settings_notification_snooze_delay",
+        settings.findPreference("settings_notification_snooze_delay").getKey());
+  }
+
+  @Test
   public void behaviourSettingsOpenWithoutAutomaticLocation() throws IOException {
     var settings = openSettings("settings_behaviors");
     assertEquals(null, settings.findPreference("settings_auto_location"));

@@ -87,6 +87,9 @@ use the same code (`SearchMatcher`).
       and permissions. Keep the database columns and any data already stored.
 - [x] Turn off Android backup (`allowBackup`), including phone-to-phone transfer. The
       app's own backups stay.
+- [x] Remove the notification listener, since Play Protect refuses to install an app with one
+      from a browser or file manager. It only made reminders that were not dismissed reappear
+      after a restart, and was off by default.
 - [x] Unit test (`AppPermissionsTest`) that fails if the app requests any permission not
       on its list, including `INTERNET` and location.
 - [x] Run that test in GitHub Actions, and check the release APK there too

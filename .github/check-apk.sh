@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fails if a built APK is not this fork's app, could reach the internet or the location, or lets
-# Android back it up.
+# Fails if a built APK is not this fork's app, could reach the internet or the location, would be
+# blocked by Play Protect, or lets Android back it up.
 # Usage: docker compose run --rm android .github/check-apk.sh <apk>
 set -euo pipefail
 
@@ -22,6 +22,11 @@ if [[ "$package" != improved.omninotes ]]; then
 fi
 if grep -E 'INTERNET|LOCATION' <<<"$permissions"; then
   echo "$apk requests a permission this fork must not have" >&2
+  exit 1
+fi
+# Play Protect does not let people install an app with one of these from a browser or file manager
+if grep -Eo 'BIND_NOTIFICATION_LISTENER_SERVICE|BIND_ACCESSIBILITY_SERVICE|(READ|RECEIVE)_SMS' <<<"$manifest"; then
+  echo "$apk has something Play Protect blocks" >&2
   exit 1
 fi
 if ! grep -Eq 'allowBackup\(0x[0-9a-f]+\)=false' <<<"$manifest"; then

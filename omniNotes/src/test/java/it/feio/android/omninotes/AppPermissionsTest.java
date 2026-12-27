@@ -18,7 +18,10 @@
 package it.feio.android.omninotes;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 
+import android.Manifest.permission;
 import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
@@ -62,6 +65,19 @@ public class AppPermissionsTest {
         .requestedPermissions;
 
     assertEquals(expected, new TreeSet<>(Arrays.asList(requested)));
+  }
+
+  /** Otherwise Play Protect refuses to install the app from a browser or file manager. */
+  @Test
+  public void nothingThatPlayProtectBlocks() throws Exception {
+    var services = context.getPackageManager()
+        .getPackageInfo(context.getPackageName(), PackageManager.GET_SERVICES).services;
+    assertTrue(services.length > 0);
+    for (var service : services) {
+      assertNotEquals(service.name, permission.BIND_NOTIFICATION_LISTENER_SERVICE,
+          service.permission);
+      assertNotEquals(service.name, permission.BIND_ACCESSIBILITY_SERVICE, service.permission);
+    }
   }
 
   @Test

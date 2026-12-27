@@ -37,7 +37,6 @@ import it.feio.android.omninotes.helpers.notifications.NotificationChannels.Noti
 import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Attachment;
 import it.feio.android.omninotes.models.Note;
-import it.feio.android.omninotes.services.NotificationListener;
 import it.feio.android.omninotes.utils.BitmapHelper;
 import it.feio.android.omninotes.utils.ParcelableUtil;
 import it.feio.android.omninotes.utils.TextHelper;
@@ -73,11 +72,8 @@ public class AlarmReceiver extends BroadcastReceiver {
   }
 
   boolean persistFiredState(Note currentNote, String expectedAlarm) {
-    boolean reminderFired = NotificationListener.isRunning()
-        ? currentNote.isReminderFired()
-        : true;
     return DbHelper.getInstance()
-        .updateFiredReminderState(currentNote.get_id(), expectedAlarm, false, reminderFired);
+        .updateFiredReminderState(currentNote.get_id(), expectedAlarm, false, true);
   }
 
   /**
