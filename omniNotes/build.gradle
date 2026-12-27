@@ -99,9 +99,8 @@ android {
         }
         foss {
             dimension "standard"
-            // This fork's app. Its releases are numbered after the upstream version they are based on:
-            // the first one based on 6.5.2 is 6.5.2-1, built with -PFORK_RELEASE=1
-            int forkRelease = Integer.parseInt(project.findProperty("FORK_RELEASE") ?: "0")
+            // This fork's app. The first release based on upstream's 6.5.2 is 6.5.2-1
+            int forkRelease = Integer.parseInt(project.FORK_RELEASE)
             applicationId = "improved.omninotes"
             versionName = "${project.VERSION_NAME}-${forkRelease}"
             versionCode = Integer.parseInt(project.VERSION_CODE) * 100 + forkRelease

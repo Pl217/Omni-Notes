@@ -12,8 +12,9 @@ Status: sections 2, 3, 4 and 5 are done. Left: the signing key and the first rel
       flavor, so it installs beside the official app.
 - [x] Build and test tooling in Docker, with screen tests that need no emulator.
 - [x] GitHub Actions: test every push (`.github/workflows/main.yml`).
-- [ ] GitHub Actions: build, sign and publish an APK on a version tag
-      (`.github/workflows/release.yml`). Written, but needs the signing key and a first release.
+- [ ] GitHub Actions: build, sign and publish an APK when the version is new
+      (`release` in `.github/workflows/main.yml`). Written, but needs the signing key and a first
+      release.
 - [x] Drop the SonarCloud step, which needs the upstream maintainer's token.
 
 ## 2. Bug: white screen after going back too early (fixed)
@@ -124,9 +125,14 @@ docker compose run --rm android ./gradlew :omniNotes:testFossDebugUnitTest --tes
 
 ## Releasing
 
-Tags are the upstream version plus the number of the release based on it: `v6.5.2-1`, then
-`v6.5.2-2`, and `v6.5.3-1` after merging 6.5.3. Once all jobs passed for the pushed commit,
-push a tag. The app then appears under Releases, and installs over the previous version.
+The version in `gradle.properties` is upstream's `VERSION_NAME` plus `FORK_RELEASE`, the number of
+the release based on it, such as 6.5.2-1. When a push to `personal` has a version without a tag
+and all tests pass, Actions signs the app and publishes it under Releases, with the tag. It
+installs over the previous version.
+
+- To release, raise `FORK_RELEASE` and push. Without that, changes are only tested.
+- After merging a new upstream version, set `FORK_RELEASE` back to 1. The merge is released.
+- `personal` has to be the default branch on GitHub, or GitHub refuses the release.
 
 The signing key is in the `release` environment on GitHub, as the secrets `KEYSTORE_BASE64`
 and `KEYSTORE_PASSWORD`. **Keep a copy of the key and its password elsewhere:** GitHub never
