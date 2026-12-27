@@ -1,0 +1,104 @@
+# Builds, signs and publishes the app when a tag such as v6.5.2-1 is pushed: the upstream version,
+# then the number of this fork's release based on it.
+name: Release
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+-[0-9]+']
+permissions:
+  contents: read
+concurrency:
+  group: release
+jobs:
+  build:
+    name: Test and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Check that the tag fits the version
+        id: version
+        run: |
+          upstream="$(sed -n 's/^VERSION_NAME=//p' gradle.properties)"
+          release="${GITHUB_REF_NAME##*-}"
+          if [[ "$GITHUB_REF_NAME" != "v$upstream-$release" || ! "$release" =~ ^[1-9][0-9]?$ ]]; then
+            echo "::error::Expected a tag from v$upstream-1 to v$upstream-99, not $GITHUB_REF_NAME"
+            exit 1
+          fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+          echo "version=$upstream-$release" >> "$GITHUB_OUTPUT"
+
+      - name: Build the Docker image
+        run: docker compose build
+
+      - name: Run the tests and build the unsigned app
+        env:
+          FORK_RELEASE: ${{ steps.version.outputs.release }}
+        run: >
+          docker compose run --rm -T android ./gradlew --parallel --console=plain
+          "-PFORK_RELEASE=$FORK_RELEASE"
+          :omniNotes:testFossDebugUnitTest :omniNotes:assembleFossRelease
+
+      - name: Check the ID and permissions of the app
+        run: >
+          docker compose run --rm -T android bash -c
+          '.github/check-apk.sh omniNotes/build/outputs/apk/foss/release/*.apk'
+
+      - name: Hand the unsigned app over
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned-apk
+          path: omniNotes/build/outputs/apk/foss/release/*.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  # Separate, so that nothing that runs during the build can reach the signing key
+  publish:
+    name: Sign and publish
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: write
+    env:
+      APK: OmniNotesPlusPlus-${{ needs.build.outputs.version }}.apk
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Get the unsigned app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-apk
+          path: unsigned
+
+      - name: Sign the app
+        shell: bash # Unlike the default, fails if the script does and not only if tee does
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: .github/sign-apk.sh unsigned/*.apk "$APK" | tee certificate.txt
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          {
+            echo "Based on Omni Notes ${VERSION%-*}, with the changes in FORK_PLAN.md."
+            echo
+            echo '```'
+            echo "SHA-256 of the file: $(sha256sum "$APK" | cut -d ' ' -f 1)"
+            sed -n 's/.*certificate SHA-256 digest/SHA-256 of the certificate/p' certificate.txt
+            echo '```'
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" "$APK" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Omni Notes++ $VERSION" --notes-file notes.md

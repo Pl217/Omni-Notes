@@ -4,14 +4,16 @@ What this fork changes compared with [Omni-Notes](https://github.com/federicoios
 why, and how each change is checked. Changes are not aimed at upstream PRs, but
 upstream releases are merged in regularly, so keep edits to existing files small.
 
-Status: sections 2, 3, 4 and 5 are done. Left: releases with an own app ID.
+Status: sections 2, 3, 4 and 5 are done. Left: the signing key and the first release.
 
 ## 1. Fork basics
 
-- [ ] Own application ID, app name and signing key, so it installs beside the official app.
+- [x] Own application ID (`improved.omninotes`) and name (Omni Notes++), set in the `foss`
+      flavor, so it installs beside the official app.
 - [x] Build and test tooling in Docker, with screen tests that need no emulator.
 - [x] GitHub Actions: test every push (`.github/workflows/main.yml`).
-- [ ] GitHub Actions: build, sign and publish an APK on a version tag.
+- [ ] GitHub Actions: build, sign and publish an APK on a version tag
+      (`.github/workflows/release.yml`). Written, but needs the signing key and a first release.
 - [x] Drop the SonarCloud step, which needs the upstream maintainer's token.
 
 ## 2. Bug: white screen after going back too early (fixed)
@@ -119,6 +121,16 @@ docker compose run --rm android ./gradlew :omniNotes:testFossDebugUnitTest --tes
 3. Crash reporting, internet, location and cloud backup removal
 4. Checklist performance and quick scrolling
 5. Search view, which builds on the new checklist scrolling
+
+## Releasing
+
+Tags are the upstream version plus the number of the release based on it: `v6.5.2-1`, then
+`v6.5.2-2`, and `v6.5.3-1` after merging 6.5.3. Once all jobs passed for the pushed commit,
+push a tag. The app then appears under Releases, and installs over the previous version.
+
+The signing key is in the `release` environment on GitHub, as the secrets `KEYSTORE_BASE64`
+and `KEYSTORE_PASSWORD`. **Keep a copy of the key and its password elsewhere:** GitHub never
+shows them again, and without them no update can be installed over the existing app.
 
 ## Keeping up with upstream
 
