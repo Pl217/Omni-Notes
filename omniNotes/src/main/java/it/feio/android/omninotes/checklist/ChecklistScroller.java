@@ -34,8 +34,8 @@ import androidx.recyclerview.widget.RecyclerView;
 import it.feio.android.omninotes.R;
 
 /**
- * Appears while scrolling a long list: a scrollbar that can be dragged and, if the list is even
- * longer, a button that jumps to the end, or back to the start after scrolling up for a while.
+ * Appears while scrolling a list: a scrollbar that can be dragged and, if the list is long, a
+ * button that jumps to the end, or back to the start after scrolling up for a while.
  */
 public class ChecklistScroller extends FrameLayout {
 
@@ -44,7 +44,6 @@ public class ChecklistScroller extends FrameLayout {
   private static final int TURN_MILLIS = 250;
   private static final int HALF_TURN = 180;
   /** Shorter lists are quicker to scroll by hand. */
-  private static final int MIN_SCREENS_FOR_SCROLLBAR = 2;
   private static final int MIN_SCREENS_FOR_BUTTON = 5;
   /** Part of the screen to scroll the other way before the button turns around. */
   private static final float SCREENS_BEFORE_TURNING = 1 / 3f;
@@ -133,7 +132,7 @@ public class ChecklistScroller extends FrameLayout {
   }
 
   private void show(int distance) {
-    if (contentHeight < MIN_SCREENS_FOR_SCROLLBAR * list.getHeight()) {
+    if (scrollableHeight() <= 0) {
       return;
     }
     turnButton(distance);

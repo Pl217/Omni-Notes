@@ -211,11 +211,22 @@ public class ChecklistScreenTest extends BaseScreenTest {
   }
 
   @Test
-  public void shortListHasNoJumpButton() {
+  public void listLittleTallerThanTheScreenHasOnlyTheScrollbar() {
     open(items(18));
+    list.scrollBy(0, 5000);
+    advance(300);
+    int hidden = list.getChildAdapterPosition(list.getChildAt(0));
+    assertTrue("Must scroll, but less than a screen: " + hidden, hidden > 0 && hidden < 9);
+    assertEquals("The scrollbar is shown", 1, checklist.getChildAt(1).getAlpha(), 0);
+    assertFalse(activity.findViewById(R.id.checklist_jump).isShown());
+  }
+
+  @Test
+  public void listThatFitsHasNoScrollbar() {
+    open(items(3));
     list.scrollBy(0, 100);
     advance(300);
-    assertFalse(activity.findViewById(R.id.checklist_jump).isShown());
+    assertEquals(0, checklist.getChildAt(1).getAlpha(), 0);
   }
 
   @Test
