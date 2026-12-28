@@ -47,6 +47,7 @@ import it.feio.android.omninotes.checklist.ChecklistScroller;
 import it.feio.android.omninotes.databinding.FragmentSearchBinding;
 import it.feio.android.omninotes.db.DbHelper;
 import it.feio.android.omninotes.models.Note;
+import it.feio.android.omninotes.models.views.NoteSheetLayout;
 import it.feio.android.omninotes.search.SearchAdapter.RowHolder;
 import it.feio.android.omninotes.search.SearchedNote.Match;
 import it.feio.android.omninotes.utils.KeyboardUtils;
@@ -85,7 +86,7 @@ public class SearchFragment extends Fragment {
 
   @Override
   public Animation onCreateAnimation(int transit, boolean enter, int nextAnim) {
-    return NoteTransition.create(requireContext(), nextAnim, getArguments());
+    return NoteTransition.create(this, enter, nextAnim);
   }
 
   @Override
@@ -100,7 +101,7 @@ public class SearchFragment extends Fragment {
   public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container,
       @Nullable Bundle savedInstanceState) {
     binding = FragmentSearchBinding.inflate(inflater, container, false);
-    return binding.getRoot();
+    return new NoteSheetLayout(binding.getRoot());
   }
 
   @Override

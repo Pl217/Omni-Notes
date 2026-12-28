@@ -17,73 +17,84 @@
 
 package it.feio.android.omninotes.utils;
 
-import android.content.Context;
-import android.graphics.PointF;
+import static it.feio.android.omninotes.utils.ConstantsBase.PREF_COLORS_APP_DEFAULT;
+
+import android.graphics.Color;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.View;
+import android.view.animation.AlphaAnimation;
 import android.view.animation.Animation;
-import android.view.animation.AnimationSet;
-import android.view.animation.AnimationUtils;
-import android.view.animation.DecelerateInterpolator;
-import android.view.animation.ScaleAnimation;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
+import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.R;
+import it.feio.android.omninotes.models.Note;
+import it.feio.android.omninotes.models.views.NoteSheetLayout;
 
 /**
- * Lets a note grow out of what was tapped to open it, and shrink back when it is closed. Only the
- * note's own view is animated, which disappears with the note: the list below must stay untouched,
- * because it is shown again as it is when going back before it has faded out.
+ * Opens and closes notes with the look of the original app. A note opened from the list comes out
+ * of what was tapped, see {@link NoteSheetLayout}; others, and all that are closed, just fade.
  */
 public final class NoteTransition {
 
   private static final String ORIGIN = "transition_origin";
-  private static final float SMALL = 0.8f;
-  private static final float SLIGHTLY_SMALLER = 0.92f;
-  private static final int OPEN_MILLIS = 250;
+  private static final String COLOR = "transition_color";
 
   private NoteTransition() {
   }
 
-  /** @return where the middle of the tapped view is, as parts of the size of the container */
-  public static PointF originOf(@Nullable View tapped, View container) {
-    if (tapped == null || container.getWidth() == 0 || container.getHeight() == 0) {
-      return new PointF(0.5f, 0.5f);
-    }
-    int[] from = new int[2];
-    int[] to = new int[2];
-    tapped.getLocationInWindow(from);
-    container.getLocationInWindow(to);
-    return new PointF(
-        part(from[0] + tapped.getWidth() / 2f - to[0], container.getWidth()),
-        part(from[1] + tapped.getHeight() / 2f - to[1], container.getHeight()));
-  }
-
-  private static float part(float position, int size) {
-    return Math.max(0, Math.min(1, position / size));
-  }
-
-  public static void addTo(FragmentTransaction transaction, Bundle noteArguments, PointF origin) {
-    noteArguments.putParcelable(ORIGIN, origin);
-    transaction.setCustomAnimations(R.anim.note_open, R.anim.fade_out_support,
-        R.anim.fade_in_support, R.anim.note_close);
-  }
-
-  /** To be returned by onCreateAnimation() of the opened note; null stands for the default. */
+  /** @return the part of the tapped view on screen, relative to the container; null if none */
   @Nullable
-  public static Animation create(Context context, int animation, @Nullable Bundle noteArguments) {
-    boolean opens = animation == R.anim.note_open;
-    PointF origin = noteArguments == null ? null : noteArguments.getParcelable(ORIGIN);
-    if (origin == null || !opens && animation != R.anim.note_close) {
+  public static Rect originOf(View tapped, View container) {
+    var origin = new Rect();
+    int[] place = new int[2];
+    container.getLocationInWindow(place);
+    if (!tapped.getGlobalVisibleRect(origin)) {
       return null;
     }
-    var set = (AnimationSet) AnimationUtils.loadAnimation(context, animation);
-    var scale = new ScaleAnimation(opens ? SMALL : 1, opens ? 1 : SLIGHTLY_SMALLER,
-        opens ? SMALL : 1, opens ? 1 : SLIGHTLY_SMALLER,
-        Animation.RELATIVE_TO_SELF, origin.x, Animation.RELATIVE_TO_SELF, origin.y);
-    scale.setInterpolator(new DecelerateInterpolator(2));
-    scale.setDuration(opens ? OPEN_MILLIS : set.getDuration());
-    set.addAnimation(scale);
-    return set;
+    origin.offset(-place[0], -place[1]);
+    return origin;
+  }
+
+  /** @param origin from {@link #originOf}, or null if the note was not opened from the list */
+  public static void addTo(FragmentTransaction transaction, Bundle arguments, Note note,
+      @Nullable Rect origin) {
+    arguments.putParcelable(ORIGIN, origin);
+    arguments.putInt(COLOR, colorOf(note));
+    transaction.setCustomAnimations(R.anim.note_open, R.anim.list_stay,
+        R.anim.list_return, R.anim.note_close);
+  }
+
+  private static int colorOf(Note note) {
+    boolean coloured = !"disabled".equals(
+        Prefs.getString("settings_colors_app", PREF_COLORS_APP_DEFAULT));
+    return coloured && note.getCategory() != null && note.getCategory().getColor() != null
+        ? Integer.parseInt(note.getCategory().getColor()) : Color.WHITE;
+  }
+
+  /**
+   * To be returned by onCreateAnimation() of the note, whose view has to be a
+   * {@link NoteSheetLayout}; null stands for the default.
+   */
+  @Nullable
+  public static Animation create(Fragment noteScreen, boolean enter, int animation) {
+    if (!(noteScreen.getView() instanceof NoteSheetLayout sheet)) {
+      return null;
+    }
+    if (!enter) {
+      sheet.stop();
+      return null;
+    }
+    Rect origin = noteScreen.requireArguments().getParcelable(ORIGIN);
+    if (animation != R.anim.note_open || origin == null) {
+      return null;
+    }
+    sheet.open(origin, noteScreen.requireArguments().getInt(COLOR));
+    // Replaces the fade, because the sheet has to be visible from the start
+    var visible = new AlphaAnimation(1, 1);
+    visible.setDuration(NoteSheetLayout.GROW_MILLIS);
+    return visible;
   }
 }

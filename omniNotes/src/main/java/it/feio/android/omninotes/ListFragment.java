@@ -46,7 +46,7 @@ import android.app.Activity;
 import android.app.SearchManager;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.PointF;
+import android.graphics.Rect;
 import android.graphics.drawable.AnimationDrawable;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -891,7 +891,7 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
 
 
   void editNote(final Note note, View tapped) {
-    PointF origin = NoteTransition.originOf(tapped, binding.getRoot());
+    Rect origin = NoteTransition.originOf(tapped, binding.getRoot());
     if (note.isLocked() && !Prefs.getBoolean("settings_password_access", false)) {
       PasswordHelper.requestPassword(mainActivity, passwordConfirmed -> {
         if (passwordConfirmed.equals(PasswordValidator.Result.SUCCEED)) {
@@ -905,7 +905,7 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
   }
 
 
-  private void editNote2(Note note, PointF origin) {
+  private void editNote2(Note note, Rect origin) {
     if (note.get_id() == null) {
       LogDelegate.d("Adding new note");
       // if navigation is a category it will be set into note

@@ -37,7 +37,7 @@ import static it.feio.android.omninotes.utils.ConstantsBase.PREF_PASSWORD;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
-import android.graphics.PointF;
+import android.graphics.Rect;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -545,10 +545,10 @@ public class MainActivity extends BaseActivity implements
 
 
   /** Opens a search result. */
-  public void switchToSearch(Note note, String term, PointF origin) {
+  public void switchToSearch(Note note, String term, Rect origin) {
     FragmentTransaction transaction = getFragmentManagerInstance().beginTransaction();
     SearchFragment searchFragment = SearchFragment.create(note, term);
-    NoteTransition.addTo(transaction, searchFragment.requireArguments(), origin);
+    NoteTransition.addTo(transaction, searchFragment.requireArguments(), note, origin);
     transaction.replace(R.id.fragment_container, searchFragment, FRAGMENT_SEARCH_TAG)
         .addToBackStack(FRAGMENT_LIST_TAG).commitAllowingStateLoss();
   }
@@ -587,17 +587,17 @@ public class MainActivity extends BaseActivity implements
 
 
   public void switchToDetail(Note note) {
-    switchToDetail(note, new PointF(0.5f, 0.5f));
+    switchToDetail(note, null);
   }
 
 
-  /** @param origin where the note grows from, see {@link NoteTransition#originOf} */
-  public void switchToDetail(Note note, PointF origin) {
+  /** @param origin from {@link NoteTransition#originOf}, or null */
+  public void switchToDetail(Note note, Rect origin) {
     FragmentTransaction transaction = getFragmentManagerInstance().beginTransaction();
     DetailFragment mDetailFragment = new DetailFragment();
     Bundle b = new Bundle();
     b.putParcelable(INTENT_NOTE, note);
-    NoteTransition.addTo(transaction, b, origin);
+    NoteTransition.addTo(transaction, b, note, origin);
     mDetailFragment.setArguments(b);
     if (getFragmentManagerInstance().findFragmentByTag(FRAGMENT_DETAIL_TAG) == null) {
       transaction.replace(R.id.fragment_container, mDetailFragment, FRAGMENT_DETAIL_TAG)

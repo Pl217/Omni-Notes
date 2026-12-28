@@ -23,10 +23,10 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.RectF;
-import android.os.SystemClock;
 import android.view.View;
-import android.view.animation.Transformation;
 import android.widget.ImageButton;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.GravityCompat;
@@ -34,11 +34,14 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.checklist.ChecklistView;
+import it.feio.android.omninotes.db.DbHelper;
+import it.feio.android.omninotes.models.Category;
+import it.feio.android.omninotes.models.Note;
+import it.feio.android.omninotes.models.views.NoteSheetLayout;
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 import org.junit.Test;
 import org.robolectric.Robolectric;
+import org.robolectric.util.ReflectionHelpers;
 
 public class OpenNoteScreenTest extends BaseScreenTest {
 
@@ -62,37 +65,80 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     assertEquals("[ ] Milk\n[x] Bread\n[ ] Čokolada", checklist.getText(true, true));
   }
 
+  /** Like the original app: a sheet covers the screen from the card, then fades to the note. */
   @Test
-  public void noteGrowsOutOfTheTappedCard() throws IOException {
-    openAppWithSmallNote();
+  public void sheetGrowsFromTheTappedCardAndFades() throws IOException {
+    openAppWithSmallNoteIn(new Category(1L, "Red", "", String.valueOf(Color.RED)));
     View card = listRow(0);
-    tapFirstNote();
-    View note = (View) activity.findViewById(R.id.detail_root).getParent();
     float cardMiddle = card.getTop() + card.getHeight() / 2f;
-    List<Float> heights = new ArrayList<>();
-    for (int frame = 0; frame < 20; frame++) {
-      if (frame % 2 == 0) {
-        screenshot("opening-" + frame);
-      }
-      var shown = new Transformation();
-      var animation = note.getAnimation();
-      if (animation != null
-          && animation.getTransformation(SystemClock.uptimeMillis(), shown)) {
-        var place = new RectF(0, 0, note.getWidth(), note.getHeight());
-        shown.getMatrix().mapRect(place);
-        heights.add(place.height() / note.getHeight());
-        assertEquals("The card's place must not move", cardMiddle,
-            place.top + cardMiddle * place.height() / note.getHeight(), 2);
-      }
-      advance(16);
-    }
+    tapFirstNote();
+    var note = noteScreen();
+    RectF sheet = ReflectionHelpers.getField(note, "sheet");
+    screenshot("opening-0");
+    assertEquals("Starts at the card", cardMiddle, sheet.centerY(), 2);
+    assertEquals(card.getWidth(), sheet.width(), 2);
 
-    assertTrue("Frames: " + heights, heights.size() > 8);
-    assertEquals(0.8f, heights.get(0), 0.05f);
-    for (int i = 1; i < heights.size(); i++) {
-      assertTrue("Must only grow: " + heights, heights.get(i) >= heights.get(i - 1));
+    float top = sheet.top;
+    for (int millis = 16; millis <= 128; millis += 16) {
+      advance(16);
+      screenshot("opening-" + millis);
+      assertTrue("Must keep moving down", sheet.top >= top);
+      top = sheet.top;
     }
-    assertNull("The animation must end", note.getAnimation());
+    assertEquals("Covers everything", new RectF(0, 0, note.getWidth(), note.getHeight()), sheet);
+    assertTrue("Has the category's colour", redness(note) > 240);
+
+    advance(200);
+    screenshot("opening-half-faded");
+    assertTrue("Fading: " + redness(note), redness(note) > 100 && redness(note) < 240);
+    advance(300);
+    screenshot("opened");
+    assertEquals("Only the note is left", 0, redness(note));
+  }
+
+  @Test
+  public void goingBackLeavesTheSheetWhereItIs() throws IOException {
+    openAppWithSmallNote();
+    tapFirstNote();
+    advance(30);
+    var note = noteScreen();
+    RectF sheet = ReflectionHelpers.getField(note, "sheet");
+    pressBack();
+    advance(16); // The next frame closes it
+    screenshot("closing-early-0");
+    var before = new RectF(sheet);
+    assertTrue("Must not have reached its place yet", sheet.top < 0);
+
+    for (int millis = 100; millis <= 300; millis += 100) {
+      advance(100);
+      screenshot("closing-early-" + millis);
+      assertEquals(before, sheet);
+    }
+  }
+
+  @Test
+  public void closingFadesFromTheNoteToTheList() throws IOException {
+    openAppWithSmallNote();
+    tapFirstNote();
+    advance(LONGER_THAN_ANY_ANIMATION);
+    pressBack();
+    for (int millis = 0; millis <= 400; millis += 80) {
+      screenshot("closing-" + millis);
+      advance(80);
+    }
+    assertListLooksAsBefore("closed");
+  }
+
+  private NoteSheetLayout noteScreen() {
+    return (NoteSheetLayout) activity.findViewById(R.id.detail_root).getParent().getParent();
+  }
+
+  /** @return how much more red than blue there is near the bottom, where a note is empty */
+  private static int redness(View note) {
+    var picture = Bitmap.createBitmap(note.getWidth(), note.getHeight(), Bitmap.Config.ARGB_8888);
+    note.draw(new Canvas(picture));
+    int pixel = picture.getPixel(note.getWidth() / 2, note.getHeight() * 3 / 4);
+    return Color.red(pixel) - Color.blue(pixel);
   }
 
   @Test
@@ -100,7 +146,7 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     openAppWithSmallNote();
     tapFirstNote();
     advance(LONGER_THAN_ANY_ANIMATION);
-    assertFalse("The list must have faded out", listScreen.isAttachedToWindow());
+    assertFalse("The list must be gone", listScreen.isAttachedToWindow());
 
     pressBack();
 
@@ -127,7 +173,7 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     openAppWithSmallNote();
     tapFirstNote();
     advance(50);
-    assertListIsFading();
+    assertListIsStillThere();
 
     tapToolbarButton();
 
@@ -140,7 +186,7 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     activity.findViewById(R.id.fab_expand_menu_button).performLongClick();
     waitUntil("the new note is created", () -> activity.findViewById(R.id.detail_root) != null);
     advance(50);
-    assertListIsFading();
+    assertListIsStillThere();
 
     pressBack();
 
@@ -160,7 +206,7 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     activity.findViewById(R.id.fab_expand_menu_button).performLongClick();
     waitUntil("the new note is created", () -> activity.findViewById(R.id.detail_root) != null);
     advance(50);
-    assertListIsFading();
+    assertListIsStillThere();
 
     tapToolbarButton();
     advance(LONGER_THAN_ANY_ANIMATION);
@@ -193,7 +239,7 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     openAppWithSmallNote();
     tapFirstNote();
     advance(millisAfterOpening);
-    assertListIsFading();
+    assertListIsStillThere();
 
     pressBack();
 
@@ -201,7 +247,17 @@ public class OpenNoteScreenTest extends BaseScreenTest {
   }
 
   private void openAppWithSmallNote() throws IOException {
-    saveNote("Small note", "Some text", false);
+    openAppWithSmallNoteIn(null);
+  }
+
+  private void openAppWithSmallNoteIn(Category category) throws IOException {
+    var note = new Note();
+    note.setTitle("Small note");
+    note.setContent("Some text");
+    if (category != null) {
+      note.setCategory(DbHelper.getInstance().updateCategory(category));
+    }
+    save(note);
     openApp();
     advance(LONGER_THAN_ANY_ANIMATION);
     listBefore = screenshot("list");
@@ -209,8 +265,8 @@ public class OpenNoteScreenTest extends BaseScreenTest {
   }
 
   /** Without this, a test could pass because the animation it is about had already finished. */
-  private void assertListIsFading() {
-    assertTrue("The list must still be fading out", listScreen.isAttachedToWindow());
+  private void assertListIsStillThere() {
+    assertTrue("The list must still be on screen", listScreen.isAttachedToWindow());
   }
 
   private void assertListLooksAsBefore(String screenshotName) throws IOException {

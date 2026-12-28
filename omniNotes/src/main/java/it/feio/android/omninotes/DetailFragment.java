@@ -150,6 +150,7 @@ import it.feio.android.omninotes.models.listeners.OnAttachingFileListener;
 import it.feio.android.omninotes.models.listeners.OnReminderPickedListener;
 import it.feio.android.omninotes.models.listeners.RecyclerViewItemClickSupport;
 import it.feio.android.omninotes.models.views.ExpandableHeightGridView;
+import it.feio.android.omninotes.models.views.NoteSheetLayout;
 import it.feio.android.omninotes.search.SearchFragment;
 import it.feio.android.omninotes.utils.BitmapHelper;
 import it.feio.android.omninotes.utils.Display;
@@ -261,7 +262,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
 
   @Override
   public Animation onCreateAnimation(int transit, boolean enter, int nextAnim) {
-    return NoteTransition.create(requireContext(), nextAnim, getArguments());
+    return NoteTransition.create(this, enter, nextAnim);
   }
 
   @Override
@@ -346,7 +347,7 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
   public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
     binding = FragmentDetailBinding.inflate(inflater, container, false);
     mGridView = null;
-    return binding.getRoot();
+    return new NoteSheetLayout(binding.getRoot());
   }
 
   @Override

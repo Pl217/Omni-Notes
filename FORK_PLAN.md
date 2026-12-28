@@ -29,7 +29,8 @@ the main thread, so an early back press was handled right after the note opened,
 that window.
 
 - [x] Add a test that goes back immediately after opening a note, and see it fail.
-- [x] Remove the zoom overlay, which also opens every note 110 ms sooner.
+- [x] Remove the zoom overlay from the list. The same look is now drawn by the note itself
+      (`NoteSheetLayout`), so nothing can stay behind on the list.
 
 **Done when:** the test passes, and repeated fast open/back always shows the list.
 
