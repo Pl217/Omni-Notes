@@ -21,6 +21,20 @@
 
   <SwitchPreference
     android:defaultValue="true"
+    android:key="settings_strong_reminders"
+    android:summaryOff="@string/settings_strong_reminders_off"
+    android:summaryOn="@string/settings_strong_reminders_on"
+    android:title="@string/settings_strong_reminders"
+    app:iconSpaceReserved="false" />
+
+  <Preference
+    android:key="settings_strong_reminders_full_screen"
+    android:title="@string/settings_strong_reminders_no_full_screen"
+    app:iconSpaceReserved="false"
+    app:isPreferenceVisible="false" />
+
+  <SwitchPreference
+    android:defaultValue="true"
     android:key="settings_notification_vibration"
     android:title="@string/settings_enable_vibration"
     app:iconSpaceReserved="false" />

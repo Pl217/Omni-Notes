@@ -42,7 +42,8 @@ public class AppPermissionsTest {
 
   /**
    * A new permission must be a deliberate choice. Internet and location must never be here. The
-   * two storage permissions are missing because they only apply to older Android versions.
+   * two storage permissions and SCHEDULE_EXACT_ALARM are missing because they only apply to older
+   * Android versions. USE_FULL_SCREEN_INTENT lets a reminder show over the lock screen.
    */
   @Test
   public void onlyExpectedPermissionsAreRequested() throws Exception {
@@ -51,8 +52,8 @@ public class AppPermissionsTest {
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.RECEIVE_BOOT_COMPLETED",
         "android.permission.RECORD_AUDIO",
-        "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.USE_EXACT_ALARM",
+        "android.permission.USE_FULL_SCREEN_INTENT",
         "android.permission.VIBRATE",
         "android.permission.WAKE_LOCK",
         "com.android.alarm.permission.SET_ALARM",

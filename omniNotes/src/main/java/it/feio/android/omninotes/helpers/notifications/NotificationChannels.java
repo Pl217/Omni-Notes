@@ -47,6 +47,11 @@ public class NotificationChannels {
         OmniNotes.getAppContext().getString(R.string.channel_reminders_name),
         OmniNotes.getAppContext().getString(R.string.channel_reminders_description),
         CHANNEL_REMINDERS_ID));
+    channels.put(NotificationChannelNames.REMINDER_ALARMS, new NotificationChannel(
+        NotificationManager.IMPORTANCE_HIGH,
+        OmniNotes.getAppContext().getString(R.string.channel_reminder_alarms_name),
+        OmniNotes.getAppContext().getString(R.string.channel_reminder_alarms_description),
+        CHANNEL_REMINDERS_ID + "_alarms"));
     channels.put(NotificationChannelNames.PINNED, new NotificationChannel(
         NotificationManager.IMPORTANCE_DEFAULT,
         OmniNotes.getAppContext().getString(R.string.channel_pinned_name),
@@ -55,7 +60,7 @@ public class NotificationChannels {
   }
 
   public enum NotificationChannelNames {
-    BACKUPS, REMINDERS, PINNED
+    BACKUPS, REMINDERS, REMINDER_ALARMS, PINNED
   }
 
 }

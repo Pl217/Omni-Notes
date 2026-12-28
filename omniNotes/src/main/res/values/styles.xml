@@ -80,6 +80,14 @@
     <item name="android:textColor">@android:color/white</item>
   </style>
 
+  <style name="OmniNotesTheme.ReminderAlarm" parent="Theme.MaterialComponents.Light.Dialog">
+    <item name="colorPrimary">@color/colorPrimary</item>
+    <item name="colorAccent">@color/colorAccent</item>
+    <item name="colorSecondary">@color/colorAccent</item>
+    <item name="windowNoTitle">true</item>
+    <item name="android:windowCloseOnTouchOutside">false</item>
+  </style>
+
   <style name="Theme.MaterialComponents.Dialog.About" parent="Theme.MaterialComponents.Dialog">
     <item name="android:windowBackground">@color/about_bg</item>
   </style>

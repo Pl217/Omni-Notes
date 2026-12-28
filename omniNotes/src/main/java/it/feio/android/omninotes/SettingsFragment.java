@@ -40,6 +40,7 @@ import android.net.Uri;
 import android.os.Build.VERSION;
 import android.os.Build.VERSION_CODES;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.Editable;
 import android.text.TextUtils;
 import android.text.TextWatcher;
@@ -51,6 +52,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.Toolbar;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.preference.EditTextPreference;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
@@ -72,6 +74,7 @@ import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.intro.IntroActivity;
 import it.feio.android.omninotes.models.ONStyle;
 import it.feio.android.omninotes.models.PasswordValidator.Result;
+import it.feio.android.omninotes.reminders.ReminderNotification;
 import it.feio.android.omninotes.utils.PasswordHelper;
 import it.feio.android.omninotes.utils.ReminderHelper;
 import it.feio.android.omninotes.utils.ResourcesUtils;
@@ -467,6 +470,26 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         snoozeDelay.setSummary(snoozeUpdated + " " + getString(R.string.minutes));
         Prefs.edit().putString("settings_notification_snooze_delay", snoozeUpdated).apply();
         return false;
+      });
+    }
+
+    // Strong reminders show over the lock screen only with full screen notifications allowed
+    final SwitchPreference strongReminders = findPreference(ReminderNotification.PREF_STRONG);
+    final Preference fullScreen = findPreference("settings_strong_reminders_full_screen");
+    if (strongReminders != null && fullScreen != null) {
+      boolean fullScreenAllowed = NotificationManagerCompat.from(requireContext())
+          .canUseFullScreenIntent();
+      fullScreen.setVisible(strongReminders.isChecked() && !fullScreenAllowed);
+      strongReminders.setOnPreferenceChangeListener((preference, newValue) -> {
+        fullScreen.setVisible(Boolean.TRUE.equals(newValue) && !fullScreenAllowed);
+        return true;
+      });
+      fullScreen.setOnPreferenceClickListener(preference -> {
+        if (VERSION.SDK_INT >= VERSION_CODES.UPSIDE_DOWN_CAKE) {
+          startActivity(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+              Uri.parse("package:" + requireContext().getPackageName())));
+        }
+        return true;
       });
     }
 

@@ -75,7 +75,7 @@ public class IntentHelper {
     return pIntentFlags;
   }
 
-  static int getUniqueRequestCode(Note note) {
+  public static int getUniqueRequestCode(Note note) {
     long longCode = note.get_id() != null ? note.get_id()
         : Calendar.getInstance().getTimeInMillis() / 1000L;
     return (int) longCode;

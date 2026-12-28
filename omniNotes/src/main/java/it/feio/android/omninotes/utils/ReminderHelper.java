@@ -32,6 +32,7 @@ import android.os.Handler;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.widget.Toast;
+import androidx.core.app.AlarmManagerCompat;
 import it.feio.android.omninotes.OmniNotes;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.db.DbHelper;
@@ -61,6 +62,9 @@ public class ReminderHelper {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
 
         if (!alarmManager.canScheduleExactAlarms()) {
+          // Only possible on Android 12, where this can still be switched off
+          new Handler(context.getMainLooper()).post(() -> Toast.makeText(context,
+              R.string.reminders_need_alarms_allowed, LENGTH_LONG).show());
           Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
           intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
           context.startActivity(intent);
@@ -77,8 +81,9 @@ public class ReminderHelper {
           immutablePendingIntentFlag(PendingIntent.FLAG_CANCEL_CURRENT)
       );
 
+      // Unlike setExact(), this also goes off on time while the phone lies idle (Doze)
       AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-      am.setExact(AlarmManager.RTC_WAKEUP, reminder, sender);
+      AlarmManagerCompat.setExactAndAllowWhileIdle(am, AlarmManager.RTC_WAKEUP, reminder, sender);
     }
   }
 

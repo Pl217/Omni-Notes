@@ -53,6 +53,9 @@ import lombok.NonNull;
 
 public class NotificationsHelper {
 
+  /** Pause and buzz, repeated while a strong reminder rings. */
+  public static final long[] ALARM_VIBRATION = {0, 800, 600};
+
   private final Context mContext;
   private Builder mBuilder;
   private NotificationManager mNotificationManager;
@@ -84,11 +87,18 @@ public class NotificationsHelper {
                     .name, notificationChannel.importance);
             channel.setDescription(notificationChannel.description);
 
+            boolean alarm = notificationChannelNames == NotificationChannels.NotificationChannelNames.REMINDER_ALARMS;
             AudioAttributes audioAttributes = new AudioAttributes.Builder()
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                // Rings with the alarm volume, which a silent phone keeps
+                .setUsage(alarm ? AudioAttributes.USAGE_ALARM : AudioAttributes.USAGE_NOTIFICATION)
                 .build();
-            channel.setSound(sound, audioAttributes);
+            channel.setSound(alarm ? RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                : sound, audioAttributes);
+            if (alarm) {
+              channel.enableVibration(true);
+              channel.setVibrationPattern(ALARM_VIBRATION);
+            }
 
             mNotificationManager.createNotificationChannel(channel);
           });
@@ -197,6 +207,11 @@ public class NotificationsHelper {
   }
 
   public NotificationsHelper show(long id) {
+    return show(id, 0);
+  }
+
+  /** @param extraFlags for example Notification.FLAG_INSISTENT to repeat the sound */
+  public NotificationsHelper show(long id, int extraFlags) {
     var mNotification = mBuilder.build();
     if (mNotification.contentIntent == null) {
       var emptyExplicitIntent = new Intent(mContext, MainActivity.class);
@@ -204,7 +219,9 @@ public class NotificationsHelper {
           immutablePendingIntentFlag(FLAG_UPDATE_CURRENT));
       mBuilder.setContentIntent(pendingIntent);
     }
-    mNotificationManager.notify(String.valueOf(id), 0, mBuilder.build());
+    var notification = mBuilder.build();
+    notification.flags |= extraFlags;
+    mNotificationManager.notify(String.valueOf(id), 0, notification);
     return this;
   }
 

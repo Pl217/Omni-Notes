@@ -30,9 +30,11 @@
   <uses-permission android:name="com.android.launcher.permission.INSTALL_SHORTCUT" />
   <uses-permission android:name="com.android.launcher.permission.UNINSTALL_SHORTCUT" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
-  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+  <!-- From Android 13 on, USE_EXACT_ALARM is granted at installation and can not be taken away -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
   <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
   <uses-permission android:name="android.permission.CAMERA"/>
 
   <uses-feature
@@ -179,6 +181,21 @@
       android:launchMode="singleInstance"
       android:noHistory="true"
       android:theme="@style/OmniNotesTheme.NoDisplay" />
+
+    <!-- Reminder that went off, over the lock screen -->
+    <activity
+      android:name="it.feio.android.omninotes.reminders.ReminderAlarmActivity"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:showWhenLocked="true"
+      android:taskAffinity="${applicationId}.reminder"
+      android:theme="@style/OmniNotesTheme.ReminderAlarm"
+      android:turnScreenOn="true"
+      tools:targetApi="o_mr1" />
+
+    <receiver
+      android:name="it.feio.android.omninotes.reminders.ReminderAlarmReceiver"
+      android:exported="false" />
 
     <!-- Home launcher shortcut -->
     <activity
