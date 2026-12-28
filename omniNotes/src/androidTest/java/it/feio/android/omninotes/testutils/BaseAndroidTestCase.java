@@ -33,6 +33,7 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build.VERSION_CODES;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.rule.GrantPermissionRule;
 import com.pixplicity.easyprefs.library.Prefs;
@@ -84,9 +85,19 @@ public class BaseAndroidTestCase {
 
   @Before
   public void setUpBase() {
+    removeNotifications();
     prepareDatabase();
     prepareLocale();
     preparePreferences();
+  }
+
+  /**
+   * A reminder that a test sets off rings as a banner that stays over the top of the screen, where
+   * the next tests tap. Separate from tearDown(), which some tests override.
+   */
+  @After
+  public void removeNotifications() {
+    NotificationManagerCompat.from(testContext).cancelAll();
   }
 
   @After
