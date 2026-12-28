@@ -19,10 +19,11 @@ package it.feio.android.omninotes.helpers.date;
 import static it.feio.android.omninotes.utils.ConstantsBase.DATE_FORMAT_SORTABLE;
 
 import android.content.Context;
-import android.text.format.DateUtils;
 import it.feio.android.omninotes.OmniNotes;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
 
 
 /**
@@ -68,10 +69,30 @@ public class DateHelper {
    *
    */
   public static String getDateTimeShort(Context mContext, Long date) {
-    int flags = DateUtils.FORMAT_ABBREV_WEEKDAY | DateUtils.FORMAT_SHOW_WEEKDAY
-        | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_SHOW_DATE;
-    return (date == null) ? "" : DateUtils.formatDateTime(mContext, date, flags)
-        + " " + DateUtils.formatDateTime(mContext, date, DateUtils.FORMAT_SHOW_TIME);
+    return date == null ? "" : getDateShort(date, true) + " " + getTimeShort(mContext, date);
+  }
+
+  /**
+   * @param weekday whether to begin with the day of the week; the year is only shown if it is not
+   *                this one
+   */
+  public static String getDateShort(long date, boolean weekday) {
+    Calendar now = Calendar.getInstance();
+    Calendar then = Calendar.getInstance();
+    then.setTimeInMillis(date);
+    boolean thisYear = now.get(Calendar.YEAR) == then.get(Calendar.YEAR);
+    return format(date, (weekday ? "EEE" : "") + (thisYear ? "MMMd" : "yMMMd"));
+  }
+
+  /** Writes a date in the language chosen for dates, see {@link LanguageHelper#getDateLocale}. */
+  private static String format(long date, String skeleton) {
+    return android.icu.text.DateFormat.getInstanceForSkeleton(skeleton,
+        LanguageHelper.getDateLocale()).format(new Date(date));
+  }
+
+  /** In 24 or 12 hours, as set on the phone. */
+  private static String formatTime(Context context, long time) {
+    return format(time, android.text.format.DateFormat.is24HourFormat(context) ? "Hm" : "hm");
   }
 
 
@@ -82,9 +103,7 @@ public class DateHelper {
     if (time == null) {
       return "";
     }
-    Calendar c = Calendar.getInstance();
-    c.setTimeInMillis(time);
-    return DateUtils.formatDateTime(mContext, time, DateUtils.FORMAT_SHOW_TIME);
+    return formatTime(mContext, time);
   }
 
 
@@ -95,7 +114,7 @@ public class DateHelper {
     Calendar c = Calendar.getInstance();
     c.set(Calendar.HOUR_OF_DAY, hourOfDay);
     c.set(Calendar.MINUTE, minute);
-    return DateUtils.formatDateTime(mContext, c.getTimeInMillis(), DateUtils.FORMAT_SHOW_TIME);
+    return formatTime(mContext, c.getTimeInMillis());
   }
 
 

@@ -19,8 +19,9 @@ package it.feio.android.omninotes.utils.date;
 import static it.feio.android.omninotes.utils.ConstantsBase.DATE_FORMAT_SORTABLE_OLD;
 
 import android.content.Context;
-import it.feio.android.omninotes.OmniNotes;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
+import it.feio.android.omninotes.helpers.date.DateHelper;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
@@ -116,13 +117,8 @@ public class DateUtils {
     }
 
     if (date != null) {
-      String dateFormatted = android.text.format.DateUtils
-          .formatDateTime(mContext, date.getTime(), android
-              .text.format.DateUtils.FORMAT_ABBREV_MONTH);
-      String timeFormatted = android.text.format.DateUtils
-          .formatDateTime(mContext, date.getTime(), android
-              .text.format.DateUtils.FORMAT_SHOW_TIME);
-      res = dateFormatted + " " + timeFormatted;
+      res = DateHelper.getDateShort(date.getTime(), false) + " "
+          + DateHelper.getTimeShort(mContext, date.getTime());
     }
 
     return res;
@@ -206,13 +202,13 @@ public class DateUtils {
       return "";
     }
     return prettyTime(Long.parseLong(timeInMillisec),
-        OmniNotes.getAppContext().getResources().getConfiguration().locale);
+        LanguageHelper.getDateLocale());
   }
 
 
   public static String prettyTime(Long timeInMillisec) {
     return prettyTime(timeInMillisec,
-        OmniNotes.getAppContext().getResources().getConfiguration().locale);
+        LanguageHelper.getDateLocale());
   }
 
 

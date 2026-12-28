@@ -17,12 +17,14 @@
 
 package it.feio.android.omninotes.helpers;
 
+import static it.feio.android.omninotes.utils.ConstantsBase.PREF_DATE_LANG;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_LANG;
 
 import android.annotation.SuppressLint;
 import android.annotation.TargetApi;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.os.Build;
 import android.os.Build.VERSION_CODES;
 import android.text.TextUtils;
@@ -75,6 +77,26 @@ public class LanguageHelper {
     configuration.setLocale(locale);
     context.getResources().updateConfiguration(configuration, null);
     return context;
+  }
+
+  /** Choices for the language of dates besides the languages themselves. */
+  public static final String DATES_LIKE_APP = "app";
+  public static final String DATES_LIKE_PHONE = "phone";
+
+  /**
+   * @return the language that dates and times are written in: by default the app's own, so that
+   * they match the words around them
+   */
+  public static Locale getDateLocale() {
+    String choice = Prefs.getString(PREF_DATE_LANG, DATES_LIKE_APP);
+    String language = DATES_LIKE_APP.equals(choice) ? Prefs.getString(PREF_LANG, "") : choice;
+    return TextUtils.isEmpty(language) || DATES_LIKE_PHONE.equals(language) ? getPhoneLocale()
+        : getLocale(language);
+  }
+
+  /** The phone's own language, which the app's choice does not change. */
+  public static Locale getPhoneLocale() {
+    return Resources.getSystem().getConfiguration().getLocales().get(0);
   }
 
   /**

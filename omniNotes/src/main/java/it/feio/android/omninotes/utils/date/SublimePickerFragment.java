@@ -30,6 +30,7 @@ import com.appeaser.sublimepickerlibrary.helpers.SublimeListenerAdapter;
 import com.appeaser.sublimepickerlibrary.helpers.SublimeOptions;
 import com.appeaser.sublimepickerlibrary.recurrencepicker.SublimeRecurrencePicker;
 import it.feio.android.omninotes.R;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import java.text.DateFormat;
 import java.util.Locale;
 import java.util.TimeZone;
@@ -67,8 +68,9 @@ public class SublimePickerFragment extends DialogFragment {
   };
 
   public SublimePickerFragment() {
-    mDateFormatter = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault());
-    mTimeFormatter = DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault());
+    Locale dates = LanguageHelper.getDateLocale();
+    mDateFormatter = DateFormat.getDateInstance(DateFormat.MEDIUM, dates);
+    mTimeFormatter = DateFormat.getTimeInstance(DateFormat.SHORT, dates);
     mTimeFormatter.setTimeZone(TimeZone.getTimeZone("GMT+0"));
   }
 

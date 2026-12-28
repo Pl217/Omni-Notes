@@ -130,6 +130,7 @@ import it.feio.android.omninotes.exceptions.checked.ContentSecurityException;
 import it.feio.android.omninotes.exceptions.checked.UnhandledIntentException;
 import it.feio.android.omninotes.helpers.AttachmentsHelper;
 import it.feio.android.omninotes.helpers.IntentHelper;
+import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.helpers.NumberHelper;
 import it.feio.android.omninotes.helpers.PermissionsHelper;
@@ -1327,7 +1328,8 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
   }
 
   private void addTimestamp() {
-    DateFormat dateFormat = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT);
+    DateFormat dateFormat = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT,
+        LanguageHelper.getDateLocale());
     String dateStamp = dateFormat.format(new Date().getTime()) + " ";
     android.widget.EditText field = binding.fragmentDetailContent.detailContent;
     if (Boolean.TRUE.equals(noteTmp.isChecklist())) {

@@ -22,6 +22,7 @@ import static it.feio.android.omninotes.utils.ConstantsBase.DATABASE_NAME;
 import static it.feio.android.omninotes.utils.ConstantsBase.DATE_FORMAT_EXPORT;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_BACKUP_FOLDER_URI;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_COLORS_APP_DEFAULT;
+import static it.feio.android.omninotes.utils.ConstantsBase.PREF_DATE_LANG;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_ENABLE_FILE_LOGGING;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_PASSWORD;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_SHOW_UNCATEGORIZED;
@@ -78,6 +79,7 @@ import it.feio.android.omninotes.utils.StorageHelper;
 import it.feio.android.omninotes.utils.SystemHelper;
 import java.io.File;
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 import org.apache.commons.lang3.ArrayUtils;
@@ -346,6 +348,21 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         SystemHelper.restartApp();
         return false;
       });
+    }
+
+    // Language of dates: like the app, the phone, or any of the app's languages
+    ListPreference dateLanguage = findPreference(PREF_DATE_LANG);
+    if (dateLanguage != null) {
+      var names = new ArrayList<CharSequence>(List.of(
+          getString(R.string.settings_date_language_like_app),
+          getString(R.string.settings_date_language_like_phone)));
+      names.addAll(List.of(getResources().getTextArray(R.array.languages)));
+      var codes = new ArrayList<CharSequence>(List.of(LanguageHelper.DATES_LIKE_APP,
+          LanguageHelper.DATES_LIKE_PHONE));
+      codes.addAll(List.of(getResources().getTextArray(R.array.languages_codes)));
+      dateLanguage.setEntries(names.toArray(new CharSequence[0]));
+      dateLanguage.setEntryValues(codes.toArray(new CharSequence[0]));
+      dateLanguage.setSummaryProvider(ListPreference.SimpleSummaryProvider.getInstance());
     }
 
     // Application's colors
