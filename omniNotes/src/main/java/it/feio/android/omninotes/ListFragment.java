@@ -154,6 +154,8 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
   private ListFragment mFragment;
   private ActionMode actionMode;
   private boolean keepActionMode = false;
+  /** Set while a note covers this list, which may come back with its old view. */
+  private boolean replacedByNote;
 
   // Undo archive/trash
   private boolean undoTrash = false;
@@ -247,6 +249,7 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
 
 
   private void init() {
+    replacedByNote = false;
     initEasterEgg();
     initListView();
     ubc = new UndoBarController(binding.undobar.getRoot(), this);
@@ -380,6 +383,26 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
     }
   }
 
+
+  @Override
+  public void onStop() {
+    super.onStop();
+    // Replaced by a note, and not covered by another app or screen
+    replacedByNote = isRemoving();
+  }
+
+  /**
+   * The list's old view can be shown again after a note is closed, without being created anew:
+   * then it has to load the notes itself, since they may have been added or changed meanwhile.
+   */
+  @Override
+  public void onStart() {
+    super.onStart();
+    if (replacedByNote && binding != null) {
+      replacedByNote = false;
+      initNotesList(mainActivity.getIntent());
+    }
+  }
 
   @Override
   public void onResume() {

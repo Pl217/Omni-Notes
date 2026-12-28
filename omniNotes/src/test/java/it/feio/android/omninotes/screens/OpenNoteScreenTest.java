@@ -28,9 +28,12 @@ import android.graphics.Color;
 import android.graphics.RectF;
 import android.view.View;
 import android.widget.ImageButton;
+import android.widget.TextView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.view.GravityCompat;
 import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.recyclerview.widget.RecyclerView;
+import it.feio.android.omninotes.DetailFragment;
 import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.checklist.ChecklistView;
@@ -139,6 +142,43 @@ public class OpenNoteScreenTest extends BaseScreenTest {
     note.draw(new Canvas(picture));
     int pixel = picture.getPixel(note.getWidth() / 2, note.getHeight() * 3 / 4);
     return Color.red(pixel) - Color.blue(pixel);
+  }
+
+  @Test
+  public void newNoteWithReminderAppearsInTheList() throws IOException {
+    assertNewNoteAppears(true);
+  }
+
+  @Test
+  public void newNoteAppearsInTheList() throws IOException {
+    assertNewNoteAppears(false);
+  }
+
+  private void assertNewNoteAppears(boolean reminder) throws IOException {
+    openAppWithSmallNote();
+    activity.findViewById(R.id.fab_expand_menu_button).performLongClick();
+    waitUntil("the new note is created", () -> activity.findViewById(R.id.detail_root) != null);
+    advance(LONGER_THAN_ANY_ANIMATION);
+    ((android.widget.EditText) activity.findViewById(R.id.detail_title)).setText("New note");
+    assertFalse("The list must be gone while the note is open", listScreen.isAttachedToWindow());
+    if (reminder) {
+      DetailFragment detail = (DetailFragment) activity.getSupportFragmentManager()
+          .findFragmentByTag("fragment_detail");
+      detail.onReminderPicked(System.currentTimeMillis() + 3_600_000);
+    }
+
+    pressBack();
+    waitUntil("the note is closed", () -> activity.findViewById(R.id.detail_root) == null);
+    advance(LONGER_THAN_ANY_ANIMATION);
+    waitUntil("the list is loaded", this::isRowTextLoaded);
+    advance(LONGER_THAN_ANY_ANIMATION);
+    screenshot(reminder ? "new-note-with-reminder" : "new-note");
+
+    assertEquals("Notes saved", 2, DbHelper.getInstance().getNotesActive().size());
+    RecyclerView list = activity.findViewById(R.id.list);
+    assertEquals("Notes in the list", 2, list.getAdapter().getItemCount());
+    TextView newest = listRow(0).findViewById(R.id.note_title);
+    assertEquals("Newest first", "New note", newest.getText().toString());
   }
 
   @Test
