@@ -21,17 +21,25 @@ import android.content.Context;
 import android.content.Intent;
 import it.feio.android.omninotes.async.AlarmRestoreOnRebootService;
 import it.feio.android.omninotes.helpers.LogDelegate;
+import java.util.Set;
 
 
+/**
+ * Sets all reminders again when Android may have dropped or moved them: after a restart, after
+ * this app is updated, and when the time or time zone is changed.
+ */
 public class BootCompleteReceiver extends BroadcastReceiver {
+
+  static final Set<String> RESTORING_ACTIONS = Set.of(Intent.ACTION_BOOT_COMPLETED,
+      Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_TIME_CHANGED,
+      Intent.ACTION_TIMEZONE_CHANGED);
 
   @Override
   public void onReceive(Context ctx, Intent intent) {
-    LogDelegate.i("System rebooted: refreshing reminders");
-    if (Intent.ACTION_BOOT_COMPLETED.equals(intent.getAction())) {
+    if (RESTORING_ACTIONS.contains(intent.getAction())) {
+      LogDelegate.i("Refreshing reminders after " + intent.getAction());
       AlarmRestoreOnRebootService.enqueueWork(ctx, intent);
     }
   }
-
 
 }
