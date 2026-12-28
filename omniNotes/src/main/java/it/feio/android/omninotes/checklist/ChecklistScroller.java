@@ -51,7 +51,7 @@ public class ChecklistScroller extends FrameLayout {
   private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
   private final int touchWidth = dimension(R.dimen.checklist_scrollbar_touch_width);
   private final int thumbWidth = dimension(R.dimen.checklist_scrollbar_width);
-  private final int thumbHeight = dimension(R.dimen.checklist_scrollbar_height);
+  private final int minThumbHeight = dimension(R.dimen.checklist_scrollbar_min_height);
   private final ImageView jumpButton;
   private final Runnable hide = this::hide;
   private RecyclerView list;
@@ -247,8 +247,16 @@ public class ChecklistScroller extends FrameLayout {
     layoutManager.scrollToPositionWithOffset(row, -hidden);
   }
 
+  /** Shows which part of the list is on screen, but stays long enough to grab. */
+  private float thumbHeight() {
+    if (contentHeight <= 0) {
+      return minThumbHeight;
+    }
+    return Math.max(minThumbHeight, getHeight() * (list.getHeight() / (float) contentHeight));
+  }
+
   private float thumbTop() {
-    return (dragging ? draggedTo : getProgress()) * (getHeight() - thumbHeight);
+    return (dragging ? draggedTo : getProgress()) * (getHeight() - thumbHeight());
   }
 
   @Override
@@ -256,7 +264,7 @@ public class ChecklistScroller extends FrameLayout {
     if (rows != null && scrollableHeight() > 0) {
       float top = thumbTop();
       float left = getWidth() - thumbWidth;
-      canvas.drawRoundRect(left, top, getWidth(), top + thumbHeight, thumbWidth / 2f,
+      canvas.drawRoundRect(left, top, getWidth(), top + thumbHeight(), thumbWidth / 2f,
           thumbWidth / 2f, paint);
     }
     super.dispatchDraw(canvas);
@@ -269,7 +277,7 @@ public class ChecklistScroller extends FrameLayout {
       case MotionEvent.ACTION_DOWN:
         float top = thumbTop();
         if (!active || event.getX() < getWidth() - touchWidth || event.getY() < top
-            || event.getY() > top + thumbHeight) {
+            || event.getY() > top + thumbHeight()) {
           return false;
         }
         grabbedAt = event.getY() - top;
@@ -280,7 +288,7 @@ public class ChecklistScroller extends FrameLayout {
         return true;
       case MotionEvent.ACTION_MOVE:
         draggedTo = Math.max(0, Math.min(1,
-            (event.getY() - grabbedAt) / (getHeight() - thumbHeight)));
+            (event.getY() - grabbedAt) / (getHeight() - thumbHeight())));
         scrollTo(draggedTo);
         invalidate();
         return true;

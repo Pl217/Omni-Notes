@@ -23,7 +23,7 @@
 
   <dimen name="checklist_item_start_padding">14dp</dimen>
   <dimen name="checklist_scrollbar_width">6dp</dimen>
-  <dimen name="checklist_scrollbar_height">56dp</dimen>
+  <dimen name="checklist_scrollbar_min_height">56dp</dimen>
   <dimen name="checklist_scrollbar_touch_width">32dp</dimen>
   <dimen name="checklist_jump_size">48dp</dimen>
   <dimen name="checklist_jump_margin">24dp</dimen>

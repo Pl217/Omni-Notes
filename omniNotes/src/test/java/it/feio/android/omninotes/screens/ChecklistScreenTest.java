@@ -285,6 +285,40 @@ public class ChecklistScreenTest extends BaseScreenTest {
   }
 
   @Test
+  public void scrollbarIsAsLongAsThePartOfTheListOnScreen() throws IOException {
+    open(items(18));
+    int[] scrolled = {0};
+    list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+      @Override
+      public void onScrolled(RecyclerView recyclerView, int dx, int dy) {
+        scrolled[0] += dy;
+      }
+    });
+    list.scrollBy(0, 5000);
+    advance(300);
+    screenshot("checklist-scrollbar-short");
+    float height = list.getHeight();
+    assertEquals(height * height / (height + scrolled[0]), thumbHeight(), 2);
+    assertEquals("Ends with the list", height, thumbTop() + thumbHeight(), 1);
+
+    int[] place = new int[2];
+    list.getLocationInWindow(place);
+    float grab = place[1] + height - 5;
+    drag(place[0] + list.getWidth() - 5, grab, grab - height);
+    advance(50);
+    assertEquals("Dragged by its lower end", 0, row(0).getTop());
+  }
+
+  @Test
+  public void scrollbarOfALongListStaysLongEnoughToGrab() {
+    open(items(400));
+    list.scrollBy(0, 100);
+    advance(300);
+    assertEquals(activity.getResources().getDimension(R.dimen.checklist_scrollbar_min_height),
+        thumbHeight(), 0);
+  }
+
+  @Test
   public void scrollbarMovesEvenlyPastRowsOfDifferentHeights() {
     openUnevenList();
     assertThumbMovesEvenly(25);
@@ -324,7 +358,7 @@ public class ChecklistScreenTest extends BaseScreenTest {
     int steps = places.size() - 1;
     float average = (places.get(steps) - places.get(0)) / steps;
     assertTrue("The thumb must cross the screen: " + places.get(0) + " to " + places.get(steps),
-        Math.abs(places.get(steps) - places.get(0)) > 0.9f * (list.getHeight() - 150));
+        Math.abs(places.get(steps) - places.get(0)) > 0.9f * (list.getHeight() - thumbHeight()));
     for (int i = 1; i <= steps; i++) {
       assertEquals("Step " + i + " of " + steps + ", from " + places.get(i - 1), average,
           places.get(i) - places.get(i - 1), 1);
@@ -340,6 +374,10 @@ public class ChecklistScreenTest extends BaseScreenTest {
 
   private float thumbTop() {
     return ReflectionHelpers.callInstanceMethod(checklist.getChildAt(1), "thumbTop");
+  }
+
+  private float thumbHeight() {
+    return ReflectionHelpers.callInstanceMethod(checklist.getChildAt(1), "thumbHeight");
   }
 
   @Test
