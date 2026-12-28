@@ -193,10 +193,6 @@
       android:turnScreenOn="true"
       tools:targetApi="o_mr1" />
 
-    <receiver
-      android:name="it.feio.android.omninotes.reminders.ReminderAlarmReceiver"
-      android:exported="false" />
-
     <!-- Home launcher shortcut -->
     <activity
       android:name="it.feio.android.omninotes.ShortcutActivity"

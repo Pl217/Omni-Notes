@@ -50,7 +50,7 @@ public class AlarmRestoreOnRebootService extends JobIntentService {
 
     BaseActivity.notifyAppWidgets(mContext);
 
-    ReminderHelper.scheduleAllReminders(mContext);
+    ReminderHelper.restoreReminders(mContext);
   }
 
 }

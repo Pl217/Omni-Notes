@@ -21,25 +21,18 @@ import static it.feio.android.omninotes.utils.ConstantsBase.ACTION_SNOOZE;
 import static it.feio.android.omninotes.utils.ConstantsBase.MIME_TYPE_FILES;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_SNOOZE_DEFAULT;
 
-import android.app.AlarmManager;
-import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
-import android.media.AudioManager;
-import android.media.RingtoneManager;
-import android.service.notification.StatusBarNotification;
 import android.text.Spanned;
 import androidx.annotation.Nullable;
-import androidx.core.app.AlarmManagerCompat;
 import androidx.core.app.NotificationCompat;
 import com.pixplicity.easyprefs.library.Prefs;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.SnoozeActivity;
 import it.feio.android.omninotes.helpers.IntentHelper;
-import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.helpers.notifications.NotificationChannels.NotificationChannelNames;
 import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Attachment;
@@ -51,24 +44,14 @@ import java.util.List;
 /**
  * Shows a reminder that went off.
  * <p>
- * With strong reminders (the default) it rings like an alarm: on the alarm volume, again and
- * again until acted on, as a banner over the app in use, or as {@link ReminderAlarmActivity}
- * over the lock screen. After {@link #RING_FOR} it turns into a silent notification.
+ * With strong reminders (the default) it works like Xiaomi Notes: no sound, but the screen
+ * lights up with {@link ReminderAlarmActivity} over the lock screen, or a banner pops up over
+ * the app in use. Without them it is the plain notification, with the chosen sound.
  */
 public final class ReminderNotification {
 
   public static final String PREF_STRONG = "settings_strong_reminders";
   public static final String EXTRA_DUE = "reminder_due";
-  public static final long RING_FOR = 5 * 60 * 1000L;
-
-  public enum Style {
-    /** Strong reminders turned off: the notification as before */
-    PLAIN,
-    /** Rings and pops up */
-    RINGING,
-    /** Stays in the notifications without a sound */
-    QUIET
-  }
 
   private ReminderNotification() {
   }
@@ -79,15 +62,6 @@ public final class ReminderNotification {
 
   /** Shows a reminder that has just gone off, {@code due} being the time it was set for */
   public static void fire(Context context, Note note, long due) {
-    if (isStrong()) {
-      show(context, note, due, Style.RINGING);
-      scheduleQuieting(context, note, due);
-    } else {
-      show(context, note, due, Style.PLAIN);
-    }
-  }
-
-  public static void show(Context context, Note note, long due, Style style) {
     PendingIntent piSnooze = IntentHelper
         .getNotePendingIntent(context, SnoozeActivity.class, ACTION_SNOOZE, note);
     PendingIntent piPostpone = IntentHelper
@@ -99,11 +73,11 @@ public final class ReminderNotification {
     String title = TextHelper.getAlternativeTitle(context, note, titleAndContent[0]);
     String text = titleAndContent[1].toString();
 
-    boolean ringing = style == Style.RINGING;
+    boolean strong = isStrong();
     NotificationsHelper helper = new NotificationsHelper(context);
-    helper.createNotification(
-            ringing ? NotificationChannelNames.REMINDER_ALARMS : NotificationChannelNames.REMINDERS,
-            R.drawable.ic_stat_notification, title, notifyIntent, ringing)
+    helper.createStandardNotification(
+            strong ? NotificationChannelNames.REMINDER_ALARMS : NotificationChannelNames.REMINDERS,
+            R.drawable.ic_stat_notification, title, notifyIntent)
         .setLedActive().setMessage(text);
 
     List<Attachment> attachments = note.getAttachmentsList();
@@ -112,13 +86,8 @@ public final class ReminderNotification {
       helper.setLargeIcon(icon);
     }
 
-    NotificationCompat.Builder builder = helper.getBuilder();
-    if (ringing) {
-      builder.addAction(0, context.getString(R.string.reminder_done),
-          ReminderAlarmReceiver.pendingIntent(context, ReminderAlarmReceiver.ACTION_DONE, note,
-              due));
-    }
-    builder.addAction(R.drawable.ic_material_reminder_time_light, snoozeLabel(context), piSnooze)
+    NotificationCompat.Builder builder = helper.getBuilder()
+        .addAction(R.drawable.ic_material_reminder_time_light, snoozeLabel(context), piSnooze)
         .addAction(R.drawable.ic_remind_later_light,
             TextHelper.capitalize(context.getString(R.string.add_reminder)), piPostpone);
 
@@ -127,29 +96,18 @@ public final class ReminderNotification {
       builder.setSubText(late);
     }
 
-    int flags = 0;
-    switch (style) {
-      case RINGING:
-        builder.setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setFullScreenIntent(ReminderAlarmActivity.pendingIntent(context, note, due), true)
-            // Used before Android 8 only, later the channel decides
-            .setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                AudioManager.STREAM_ALARM)
-            .setVibrate(NotificationsHelper.ALARM_VIBRATION);
-        flags = Notification.FLAG_INSISTENT;
-        break;
-      case QUIET:
-        builder.setSilent(true);
-        break;
-      default:
-        helper.setRingtone(Prefs.getString("settings_notification_ringtone", null));
-        if (Prefs.getBoolean("settings_notification_vibration", true)) {
-          helper.setVibration();
-        }
+    if (strong) {
+      builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
+          .setPriority(NotificationCompat.PRIORITY_HIGH)
+          .setFullScreenIntent(ReminderAlarmActivity.pendingIntent(context, note, due), true);
+    } else {
+      helper.setRingtone(Prefs.getString("settings_notification_ringtone", null));
+      if (Prefs.getBoolean("settings_notification_vibration", true)) {
+        helper.setVibration();
+      }
     }
 
-    helper.show(note.get_id(), flags);
+    helper.show(note.get_id());
   }
 
   public static String snoozeLabel(Context context) {
@@ -173,35 +131,8 @@ public final class ReminderNotification {
     return due > 0 && minutes >= 1 ? context.getString(R.string.reminder_late, minutes) : null;
   }
 
-  /** Whether the reminder of this note is still ringing */
-  public static boolean isRinging(Context context, long noteId) {
-    NotificationManager manager = context.getSystemService(NotificationManager.class);
-    String tag = String.valueOf(noteId);
-    for (StatusBarNotification shown : manager.getActiveNotifications()) {
-      if (tag.equals(shown.getTag()) && shown.getId() == 0
-          && (shown.getNotification().flags & Notification.FLAG_INSISTENT) != 0) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   public static void cancel(Context context, long noteId) {
     context.getSystemService(NotificationManager.class).cancel(String.valueOf(noteId), 0);
-  }
-
-  private static void scheduleQuieting(Context context, Note note, long due) {
-    AlarmManager alarmManager = context.getSystemService(AlarmManager.class);
-    PendingIntent quiet = ReminderAlarmReceiver.pendingIntent(context,
-        ReminderAlarmReceiver.ACTION_QUIET, note, due);
-    long at = System.currentTimeMillis() + RING_FOR;
-    try {
-      AlarmManagerCompat.setExactAndAllowWhileIdle(alarmManager, AlarmManager.RTC_WAKEUP, at,
-          quiet);
-    } catch (SecurityException e) {
-      LogDelegate.w("Exact alarms not allowed, quieting the reminder later");
-      AlarmManagerCompat.setAndAllowWhileIdle(alarmManager, AlarmManager.RTC_WAKEUP, at, quiet);
-    }
   }
 
   static Intent noteIntent(Context context, Class<?> target, String action, Note note, long due) {

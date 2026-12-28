@@ -86,6 +86,7 @@
     <item name="colorSecondary">@color/colorAccent</item>
     <item name="windowNoTitle">true</item>
     <item name="android:windowCloseOnTouchOutside">false</item>
+    <item name="android:windowBackground">@drawable/reminder_sheet_background</item>
   </style>
 
   <style name="Theme.MaterialComponents.Dialog.About" parent="Theme.MaterialComponents.Dialog">

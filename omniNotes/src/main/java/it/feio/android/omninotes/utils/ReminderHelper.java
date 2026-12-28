@@ -21,6 +21,8 @@ import static android.app.PendingIntent.FLAG_CANCEL_CURRENT;
 import static android.app.PendingIntent.FLAG_NO_CREATE;
 import static android.widget.Toast.LENGTH_LONG;
 import static it.feio.android.omninotes.helpers.IntentHelper.immutablePendingIntentFlag;
+import static it.feio.android.omninotes.utils.ConstantsBase.ACTION_NOTIFICATION_CLICK;
+import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_KEY;
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_NOTE;
 
 import android.app.AlarmManager;
@@ -33,18 +35,24 @@ import android.provider.Settings;
 import android.text.TextUtils;
 import android.widget.Toast;
 import androidx.core.app.AlarmManagerCompat;
+import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.OmniNotes;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.db.DbHelper;
+import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.helpers.date.DateHelper;
 import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.receiver.AlarmReceiver;
+import it.feio.android.omninotes.reminders.ReminderNotification;
 import it.feio.android.omninotes.utils.date.DateUtils;
 import java.util.Calendar;
 
 
 public class ReminderHelper {
+
+  /** Older missed reminders aren't worth bringing up any more */
+  static final long CATCH_UP_WITHIN = 24 * 60 * 60 * 1000L;
 
   private ReminderHelper() {
     // hides public constructor
@@ -81,10 +89,27 @@ public class ReminderHelper {
           immutablePendingIntentFlag(PendingIntent.FLAG_CANCEL_CURRENT)
       );
 
-      // Unlike setExact(), this also goes off on time while the phone lies idle (Doze)
       AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-      AlarmManagerCompat.setExactAndAllowWhileIdle(am, AlarmManager.RTC_WAKEUP, reminder, sender);
+      if (ReminderNotification.isStrong()) {
+        // The only alarm that Xiaomi's battery saver doesn't hold back until the phone is
+        // unlocked, and the one Xiaomi Notes uses
+        AlarmManagerCompat.setAlarmClock(am, reminder, openNote(context, note), sender);
+      } else {
+        // Goes off while the phone lies idle (Doze), but some phones hold it back
+        AlarmManagerCompat.setExactAndAllowWhileIdle(am, AlarmManager.RTC_WAKEUP, reminder,
+            sender);
+      }
     }
+  }
+
+  /** Where the system's next alarm entry leads */
+  private static PendingIntent openNote(Context context, Note note) {
+    Intent intent = new Intent(context, MainActivity.class)
+        .setAction(ACTION_NOTIFICATION_CLICK)
+        .putExtra(INTENT_KEY, note.get_id())
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    return PendingIntent.getActivity(context, getRequestCode(note), intent,
+        immutablePendingIntentFlag(PendingIntent.FLAG_UPDATE_CURRENT));
   }
 
 
@@ -137,6 +162,31 @@ public class ReminderHelper {
   public static void scheduleAllReminders(Context context) {
     for (Note note : DbHelper.getInstance().getNotesWithReminderNotFired()) {
       addReminder(context, note);
+    }
+  }
+
+  /**
+   * Sets every reminder again, and shows those that went by without being shown during the last
+   * {@link #CATCH_UP_WITHIN}. Run when the app opens and after the phone starts: stopping the app
+   * (as Xiaomi phones do to save battery) or turning the phone off deletes its alarms.
+   */
+  public static synchronized void restoreReminders(Context context) {
+    long now = System.currentTimeMillis();
+    // Without the permission (Android 12 only) setting a reminder asks for it, not on every start
+    boolean canSchedule = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+        || context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
+    for (Note note : DbHelper.getInstance().getNotesWithReminderNotFired()) {
+      long due = Long.parseLong(note.getAlarm());
+      if (due > now) {
+        if (!canSchedule) {
+          continue;
+        }
+        addReminder(context, note, due);
+      } else if (now - due <= CATCH_UP_WITHIN) {
+        LogDelegate.i("Showing a reminder that was missed");
+        new AlarmReceiver().onReceive(context, new Intent(context, AlarmReceiver.class)
+            .putExtra(INTENT_NOTE, ParcelableUtil.marshall(note)));
+      }
     }
   }
 

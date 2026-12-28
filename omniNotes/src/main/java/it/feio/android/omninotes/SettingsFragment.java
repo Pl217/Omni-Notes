@@ -34,9 +34,11 @@ import static java.util.Collections.reverse;
 import android.Manifest.permission;
 import android.annotation.TargetApi;
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.media.RingtoneManager;
 import android.net.Uri;
+import android.os.AsyncTask;
 import android.os.Build.VERSION;
 import android.os.Build.VERSION_CODES;
 import android.os.Bundle;
@@ -482,6 +484,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
       fullScreen.setVisible(strongReminders.isChecked() && !fullScreenAllowed);
       strongReminders.setOnPreferenceChangeListener((preference, newValue) -> {
         fullScreen.setVisible(Boolean.TRUE.equals(newValue) && !fullScreenAllowed);
+        // Strong reminders are alarm clocks, plain ones exact alarms: set them again as such
+        Context appContext = requireContext().getApplicationContext();
+        Prefs.edit().putBoolean(ReminderNotification.PREF_STRONG, Boolean.TRUE.equals(newValue))
+            .commit();
+        AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> ReminderHelper.scheduleAllReminders(
+            appContext));
         return true;
       });
       fullScreen.setOnPreferenceClickListener(preference -> {

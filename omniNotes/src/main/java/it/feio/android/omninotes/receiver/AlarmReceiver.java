@@ -34,6 +34,13 @@ public class AlarmReceiver extends BroadcastReceiver {
 
   @Override
   public void onReceive(Context mContext, Intent intent) {
+    // The alarm and ReminderHelper.restoreReminders() may arrive together
+    synchronized (AlarmReceiver.class) {
+      receive(mContext, intent);
+    }
+  }
+
+  private void receive(Context mContext, Intent intent) {
     try {
       if (intent.hasExtra(INTENT_NOTE)) {
         Note note = ParcelableUtil.unmarshall(intent.getExtras().getByteArray(INTENT_NOTE), Note
@@ -45,6 +52,10 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
         if (!Objects.equals(currentNote.getAlarm(), note.getAlarm())) {
           LogDelegate.d("Reminder fired for a reminder that was changed or removed, skipping");
+          return;
+        }
+        if (Boolean.TRUE.equals(currentNote.isReminderFired())) {
+          LogDelegate.d("Reminder already shown, skipping");
           return;
         }
         ReminderNotification.fire(mContext, currentNote, note.getAlarm() == null ? 0 : Long.parseLong(note.getAlarm()));

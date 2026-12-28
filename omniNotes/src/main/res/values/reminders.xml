@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <string name="channel_reminder_alarms_name">Strong reminders</string>
-  <string name="channel_reminder_alarms_description">Reminders that ring like an alarm and show over the lock screen</string>
+  <string name="channel_reminder_alarms_description">Reminders that turn the screen on and show over the lock screen, without a sound</string>
   <string name="reminders_need_alarms_allowed">Allow alarms and reminders, so that reminders go off on time</string>
   <string name="reminder_at">Reminder · %s</string>
   <string name="reminder_late">Late by %d min</string>
   <string name="reminder_done">Done</string>
   <string name="reminder_open">Open</string>
   <string name="settings_strong_reminders">Strong reminders</string>
-  <string name="settings_strong_reminders_on">Ring on the alarm volume until you act, for up to 5 minutes, also over the lock screen</string>
+  <string name="settings_strong_reminders_on">On time, even while the phone sleeps. The screen turns on with the note, without a sound</string>
   <string name="settings_strong_reminders_off">A plain notification</string>
   <string name="settings_strong_reminders_no_full_screen">Can\'t show over the lock screen. Tap to allow full screen notifications</string>
 </resources>

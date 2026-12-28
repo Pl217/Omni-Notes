@@ -16,6 +16,7 @@
  */
 package it.feio.android.omninotes.screens;
 
+import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_KEY;
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_NOTE;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -32,22 +33,28 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
-import android.media.AudioAttributes;
+import android.os.Looper;
+import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.TextView;
 import com.pixplicity.easyprefs.library.Prefs;
+import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.db.DbHelper;
+import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.receiver.AlarmReceiver;
 import it.feio.android.omninotes.receiver.BootCompleteReceiver;
 import it.feio.android.omninotes.reminders.ReminderAlarmActivity;
-import it.feio.android.omninotes.reminders.ReminderAlarmReceiver;
 import it.feio.android.omninotes.reminders.ReminderNotification;
+import it.feio.android.omninotes.utils.Constants;
 import it.feio.android.omninotes.utils.ParcelableUtil;
 import it.feio.android.omninotes.utils.ReminderHelper;
+import java.time.Duration;
 import java.util.List;
 import org.junit.After;
+import org.junit.Before;
 import org.junit.Test;
 import org.robolectric.Robolectric;
 import org.robolectric.RuntimeEnvironment;
@@ -55,13 +62,22 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm;
 
-/** A reminder must go off on time and be hard to miss, without the user allowing anything. */
+/**
+ * A reminder must go off on time and be hard to miss, without the user allowing anything: like
+ * Xiaomi Notes, the screen lights up with the note, without a sound.
+ */
 public class ReminderScreenTest extends BaseScreenTest {
 
   private static final long MINUTE = 60_000L;
 
   private final Context context = RuntimeEnvironment.getApplication();
   private ActivityController<ReminderAlarmActivity> alarmScreen;
+
+  @Before
+  public void allowExactAlarms() {
+    // Granted at installation from Android 13 on, through USE_EXACT_ALARM
+    ShadowAlarmManager.setCanScheduleExactAlarms(true);
+  }
 
   @After
   public void resetPrefs() {
@@ -72,18 +88,37 @@ public class ReminderScreenTest extends BaseScreenTest {
   }
 
   @Test
-  public void remindersGoOffWhileThePhoneIsIdle() {
-    // Granted at installation from Android 13 on, through USE_EXACT_ALARM
-    ShadowAlarmManager.setCanScheduleExactAlarms(true);
+  public void strongRemindersAreAlarmClocks() {
     Note note = noteWithReminder(System.currentTimeMillis() + 60 * MINUTE);
     ReminderHelper.addReminder(context, note);
 
+    AlarmManager.AlarmClockInfo clock = alarmManager().getNextAlarmClock();
+    assertNotNull("Xiaomi holds other alarms back until the phone is unlocked", clock);
+    assertEquals(Long.parseLong(note.getAlarm()), clock.getTriggerTime());
+    Intent shown = shadowOf(clock.getShowIntent()).getSavedIntent();
+    assertEquals(MainActivity.class.getName(), shown.getComponent().getClassName());
+    assertEquals(note.get_id(), (Long) shown.getLongExtra(INTENT_KEY, 0));
+
+    ScheduledAlarm alarm = shadowOf(alarmManager()).peekNextScheduledAlarm();
+    assertEquals(AlarmReceiver.class.getName(),
+        shadowOf(alarm.operation).getSavedIntent().getComponent().getClassName());
+
+    ReminderHelper.removeReminder(context, note);
+    assertNull(alarmManager().getNextAlarmClock());
+  }
+
+  @Test
+  public void plainRemindersAreExactAlarms() {
+    Prefs.edit().putBoolean(ReminderNotification.PREF_STRONG, false).commit();
+    Note note = noteWithReminder(System.currentTimeMillis() + 60 * MINUTE);
+    ReminderHelper.addReminder(context, note);
+
+    assertNull("No alarm clock for plain reminders", alarmManager().getNextAlarmClock());
     ScheduledAlarm alarm = shadowOf(alarmManager()).peekNextScheduledAlarm();
     assertNotNull(alarm);
     assertEquals(AlarmManager.RTC_WAKEUP, alarm.getType());
     assertEquals(Long.parseLong(note.getAlarm()), alarm.getTriggerAtMs());
-    assertTrue("Exact alarms that wait for the phone to wake up arrive late",
-        alarm.isAllowWhileIdle());
+    assertTrue(alarm.isAllowWhileIdle());
   }
 
   @Test
@@ -98,25 +133,34 @@ public class ReminderScreenTest extends BaseScreenTest {
   }
 
   @Test
-  public void reminderRingsLikeAnAlarm() {
+  public void strongReminderLightsTheScreenUpWithoutASound() {
     Note note = fire(5);
 
     Notification shown = shownNotification(note);
     assertNotNull(shown);
-    assertTrue("Rings until acted on", (shown.flags & Notification.FLAG_INSISTENT) != 0);
-    assertTrue((shown.flags & Notification.FLAG_ONGOING_EVENT) != 0);
     assertNotNull("Shows over the lock screen", shown.fullScreenIntent);
-    assertEquals(Notification.CATEGORY_ALARM, shown.category);
+    assertEquals(Notification.CATEGORY_REMINDER, shown.category);
+    assertEquals(0, shown.flags & Notification.FLAG_INSISTENT);
+    assertEquals("Can be swiped away", 0, shown.flags & Notification.FLAG_ONGOING_EVENT);
     assertEquals("Late by 5 min", shown.extras.getString(Notification.EXTRA_SUB_TEXT));
-    assertEquals(context.getString(R.string.reminder_done), shown.actions[0].title.toString());
 
     NotificationChannel channel = notificationManager().getNotificationChannel(
         shown.getChannelId());
     assertEquals("Pops up over the app in use", NotificationManager.IMPORTANCE_HIGH,
         channel.getImportance());
-    assertEquals("Rings even with the ringer silenced", AudioAttributes.USAGE_ALARM,
-        channel.getAudioAttributes().getUsage());
-    assertTrue(channel.shouldVibrate());
+    assertNull("No sound", channel.getSound());
+    assertFalse(channel.shouldVibrate());
+  }
+
+  @Test
+  public void theRingingChannelOf6_5_2_9IsRemoved() {
+    String old = Constants.CHANNEL_REMINDERS_ID + "_alarms";
+    notificationManager().createNotificationChannel(
+        new NotificationChannel(old, "Strong reminders", NotificationManager.IMPORTANCE_HIGH));
+
+    new NotificationsHelper(context).initNotificationChannels();
+
+    assertNull(notificationManager().getNotificationChannel(old));
   }
 
   @Test
@@ -127,55 +171,27 @@ public class ReminderScreenTest extends BaseScreenTest {
 
   @Test
   public void plainNotificationWithStrongRemindersOff() {
-    Prefs.edit().putBoolean(ReminderNotification.PREF_STRONG, false).apply();
+    Prefs.edit().putBoolean(ReminderNotification.PREF_STRONG, false).commit();
     Note note = fire(0);
 
     Notification shown = shownNotification(note);
     assertNotNull(shown);
-    assertEquals(0, shown.flags & Notification.FLAG_INSISTENT);
     assertNull(shown.fullScreenIntent);
     assertEquals(NotificationManager.IMPORTANCE_DEFAULT, notificationManager()
         .getNotificationChannel(shown.getChannelId()).getImportance());
-    assertNull("Nothing to quiet", shadowOf(alarmManager()).peekNextScheduledAlarm());
   }
 
   @Test
-  public void ringingStopsAfterFiveMinutesButTheReminderStays() {
-    Note note = fire(0);
-    ScheduledAlarm quieting = shadowOf(alarmManager()).peekNextScheduledAlarm();
-    assertNotNull(quieting);
-    long ringFor = quieting.getTriggerAtMs() - System.currentTimeMillis();
-    assertTrue("About 5 minutes: " + ringFor, ringFor > 4 * MINUTE && ringFor <= 5 * MINUTE);
-
-    deliver(quieting.operation);
-
-    Notification shown = shownNotification(note);
-    assertNotNull("Still in the notifications", shown);
-    assertEquals(0, shown.flags & Notification.FLAG_INSISTENT);
-    assertNull(shown.fullScreenIntent);
-    assertNotNull(shown.contentIntent);
-  }
-
-  @Test
-  public void doneStopsTheReminderForGood() {
-    Note note = fire(0);
-    ScheduledAlarm quieting = shadowOf(alarmManager()).peekNextScheduledAlarm();
-
-    deliver(shownNotification(note).actions[0].actionIntent);
-    assertNull(shownNotification(note));
-
-    deliver(quieting.operation);
-    assertNull("Quieting must not bring it back", shownNotification(note));
-  }
-
-  @Test
-  public void lockScreenAlarmShowsTheNote() throws Exception {
+  public void lockScreenShowsTheNoteAtTheBottom() throws Exception {
     Note note = fire(3);
     openAlarmScreen(note);
     ReminderAlarmActivity screen = alarmScreen.get();
 
     assertTrue(shadowOf(screen).getShowWhenLocked());
     assertTrue(shadowOf(screen).getTurnScreenOn());
+    WindowManager.LayoutParams window = screen.getWindow().getAttributes();
+    assertEquals(Gravity.BOTTOM, window.gravity & Gravity.VERTICAL_GRAVITY_MASK);
+    assertEquals(WindowManager.LayoutParams.MATCH_PARENT, window.width);
     assertEquals("Doctor", text(screen, R.id.reminder_title));
     assertEquals("Bring the papers", text(screen, R.id.reminder_text));
     assertEquals("Late by 3 min", text(screen, R.id.reminder_late));
@@ -185,6 +201,19 @@ public class ReminderScreenTest extends BaseScreenTest {
     screen.findViewById(R.id.reminder_done).performClick();
     assertTrue(screen.isFinishing());
     assertNull(shownNotification(note));
+  }
+
+  @Test
+  public void screenStaysOnForThreeMinutesThenLocksAsUsual() {
+    Note note = fire(0);
+    openAlarmScreen(note);
+
+    assertTrue(keepsScreenOn());
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(170));
+    assertTrue(keepsScreenOn());
+    shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(20));
+    assertFalse(keepsScreenOn());
+    assertFalse("Still there when the phone wakes", alarmScreen.get().isFinishing());
   }
 
   @Test
@@ -204,16 +233,53 @@ public class ReminderScreenTest extends BaseScreenTest {
   }
 
   @Test
-  public void backKeepsTheReminderWithoutSound() {
+  public void backKeepsTheReminderInTheNotifications() {
     Note note = fire(0);
     openAlarmScreen(note);
 
     alarmScreen.get().getOnBackPressedDispatcher().onBackPressed();
 
     assertTrue(alarmScreen.get().isFinishing());
-    Notification shown = shownNotification(note);
-    assertNotNull(shown);
-    assertEquals(0, shown.flags & Notification.FLAG_INSISTENT);
+    assertNotNull(shownNotification(note));
+  }
+
+  @Test
+  public void openingTheAppShowsMissedRemindersAndSetsTheOthersAgain() {
+    // The alarms of an app that was stopped are gone
+    Note missed = noteWithReminder(System.currentTimeMillis() - 10 * MINUTE);
+    Note tooOld = noteWithReminder(System.currentTimeMillis() - 25 * 60 * MINUTE);
+    Note coming = noteWithReminder(System.currentTimeMillis() + 60 * MINUTE);
+    assertNull(alarmManager().getNextAlarmClock());
+
+    openApp();
+
+    waitUntil("the missed reminder is shown", () -> shownNotification(missed) != null);
+    assertEquals("Late by 10 min",
+        shownNotification(missed).extras.getString(Notification.EXTRA_SUB_TEXT));
+    assertNull("Too old to bring up", shownNotification(tooOld));
+    assertNull(shownNotification(coming));
+    waitUntil("the coming reminder is set", () -> alarmManager().getNextAlarmClock() != null);
+    assertEquals(Long.parseLong(coming.getAlarm()),
+        alarmManager().getNextAlarmClock().getTriggerTime());
+  }
+
+  @Test
+  public void aMissedReminderIsShownOnce() {
+    Note missed = noteWithReminder(System.currentTimeMillis() - 10 * MINUTE);
+    ReminderHelper.restoreReminders(context);
+    assertNotNull(shownNotification(missed));
+    notificationManager().cancelAll();
+
+    // The alarm arriving late, or the app opening again
+    ReminderHelper.restoreReminders(context);
+    deliverAlarm(missed);
+
+    assertNull(shownNotification(missed));
+  }
+
+  private boolean keepsScreenOn() {
+    return (alarmScreen.get().getWindow().getAttributes().flags
+        & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
   }
 
   private Note noteWithReminder(long due) {
@@ -228,10 +294,14 @@ public class ReminderScreenTest extends BaseScreenTest {
   /** Lets the reminder of a new note go off, {@code minutesLate} after its time */
   private Note fire(int minutesLate) {
     Note note = noteWithReminder(System.currentTimeMillis() - minutesLate * MINUTE - 1000);
+    deliverAlarm(note);
+    return note;
+  }
+
+  private void deliverAlarm(Note note) {
     Intent intent = new Intent(context, AlarmReceiver.class)
         .putExtra(INTENT_NOTE, ParcelableUtil.marshall(note));
     new AlarmReceiver().onReceive(context, intent);
-    return note;
   }
 
   private void openAlarmScreen(Note note) {
@@ -239,12 +309,6 @@ public class ReminderScreenTest extends BaseScreenTest {
     Intent intent = shadowOf(fullScreen).getSavedIntent();
     assertEquals(ReminderAlarmActivity.class.getName(), intent.getComponent().getClassName());
     alarmScreen = Robolectric.buildActivity(ReminderAlarmActivity.class, intent).setup();
-  }
-
-  private void deliver(PendingIntent pendingIntent) {
-    Intent intent = shadowOf(pendingIntent).getSavedIntent();
-    assertEquals(ReminderAlarmReceiver.class.getName(), intent.getComponent().getClassName());
-    new ReminderAlarmReceiver().onReceive(context, intent);
   }
 
   private Notification shownNotification(Note note) {

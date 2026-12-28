@@ -34,6 +34,7 @@ import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_KEY;
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_NOTE;
 import static it.feio.android.omninotes.utils.ConstantsBase.PREF_PASSWORD;
 
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
@@ -77,6 +78,7 @@ import it.feio.android.omninotes.search.SearchFragment;
 import it.feio.android.omninotes.utils.FileProviderHelper;
 import it.feio.android.omninotes.utils.NoteTransition;
 import it.feio.android.omninotes.utils.PasswordHelper;
+import it.feio.android.omninotes.utils.ReminderHelper;
 import it.feio.android.omninotes.utils.SystemHelper;
 import it.feio.android.pixlui.links.UrlCompleter;
 import java.io.FileNotFoundException;
@@ -115,6 +117,11 @@ public class MainActivity extends BaseActivity implements
     EventBus.getDefault().register(this);
     Prefs.getPreferences().registerOnSharedPreferenceChangeListener(this);
     new NotificationsHelper(this).askToEnableNotifications(this);
+    if (savedInstanceState == null) {
+      // Alarms are gone if the app was stopped, as Xiaomi phones do to save battery
+      Context appContext = getApplicationContext();
+      AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> ReminderHelper.restoreReminders(appContext));
+    }
 
     getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
       @Override

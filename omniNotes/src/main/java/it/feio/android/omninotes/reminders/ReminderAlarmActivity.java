@@ -25,9 +25,13 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.text.Spanned;
+import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
@@ -42,10 +46,17 @@ import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.utils.TextHelper;
 
 /**
- * A reminder that went off while the phone was locked or its screen off: turns the screen on and
- * shows over the lock screen, like an alarm clock. The notification keeps ringing meanwhile.
+ * A reminder that went off while the phone was locked or its screen off, shown the way Xiaomi
+ * Notes does: the screen turns on with the note at the bottom, over the lock screen, and stays on
+ * for {@link #SCREEN_ON_FOR}. Then the phone locks as usual, and the note is there when it wakes.
  */
 public class ReminderAlarmActivity extends AppCompatActivity {
+
+  static final long SCREEN_ON_FOR = 3 * 60 * 1000L;
+
+  private final Handler handler = new Handler(Looper.getMainLooper());
+  private final Runnable letScreenTurnOff = () -> getWindow().clearFlags(
+      WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
   private Note note;
   private long due;
@@ -81,6 +92,9 @@ public class ReminderAlarmActivity extends AppCompatActivity {
     ActivityReminderAlarmBinding binding = ActivityReminderAlarmBinding.inflate(
         getLayoutInflater());
     setContentView(binding.getRoot());
+    getWindow().setLayout(ViewGroup.LayoutParams.MATCH_PARENT,
+        ViewGroup.LayoutParams.WRAP_CONTENT);
+    getWindow().setGravity(Gravity.BOTTOM);
     setFinishOnTouchOutside(false);
 
     binding.reminderTime.setText(due > 0
@@ -107,7 +121,8 @@ public class ReminderAlarmActivity extends AppCompatActivity {
     getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
       @Override
       public void handleOnBackPressed() {
-        quiet();
+        // Gone from the screen, still in the notifications
+        finish();
       }
     });
   }
@@ -121,6 +136,13 @@ public class ReminderAlarmActivity extends AppCompatActivity {
           | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
     }
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    handler.postDelayed(letScreenTurnOff, SCREEN_ON_FOR);
+  }
+
+  @Override
+  protected void onDestroy() {
+    handler.removeCallbacks(letScreenTurnOff);
+    super.onDestroy();
   }
 
   void done() {
@@ -132,12 +154,6 @@ public class ReminderAlarmActivity extends AppCompatActivity {
     SnoozeActivity.snoozeReminder(
         System.currentTimeMillis() + ReminderNotification.snoozeMinutes() * 60_000L, note);
     ReminderNotification.cancel(this, note.get_id());
-    finish();
-  }
-
-  /** Closed without a choice: stop ringing, keep the reminder in the notifications */
-  void quiet() {
-    ReminderNotification.show(this, note, due, ReminderNotification.Style.QUIET);
     finish();
   }
 
