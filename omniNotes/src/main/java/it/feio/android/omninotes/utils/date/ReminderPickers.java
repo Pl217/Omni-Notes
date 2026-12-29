@@ -16,16 +16,13 @@
  */
 
 package it.feio.android.omninotes.utils.date;
-
 import android.os.Bundle;
-
+import android.widget.Toast;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentActivity;
 import com.appeaser.sublimepickerlibrary.datepicker.SelectedDate;
 import com.appeaser.sublimepickerlibrary.helpers.SublimeOptions;
 import com.appeaser.sublimepickerlibrary.recurrencepicker.SublimeRecurrencePicker;
-import com.google.android.material.snackbar.Snackbar;
-
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.helpers.date.RecurrenceHelper;
 import it.feio.android.omninotes.models.listeners.OnReminderPickedListener;
@@ -48,16 +45,12 @@ public class ReminderPickers {
     showDateTimeSelectors(DateUtils.getCalendar(presetDateTime), recurrenceRule);
   }
 
-
-  /**
-   * Show date and time pickers
-   */
-  private void showDateTimeSelectors(Calendar reminder, String recurrenceRule) {
-    SublimePickerFragment pickerFrag = new SublimePickerFragment();
-    pickerFrag.setCallback(new SublimePickerFragment.Callback() {
+  /** What the picker reports back to */
+  SublimePickerFragment.Callback callback() {
+    return new SublimePickerFragment.Callback() {
       @Override
       public void onCancelled() {
-        // Nothing to do
+        mOnReminderPickedListener.onReminderPickerCancelled();
       }
 
       @Override
@@ -65,15 +58,27 @@ public class ReminderPickers {
           SublimeRecurrencePicker.RecurrenceOption recurrenceOption, String recurrenceRule) {
         long reminder = DateUtils.getPickedTime(selectedDate.getFirstDate(), hourOfDay, minute);
         if (reminder < System.currentTimeMillis()) {
-          Snackbar.make(mActivity.findViewById(android.R.id.content),mActivity.getString(R.string.past_reminder_set), Snackbar.LENGTH_LONG).show();
+          // A toast, since the screen that asked may close now
+          Toast.makeText(mActivity, R.string.past_reminder_set, Toast.LENGTH_LONG).show();
+          mOnReminderPickedListener.onReminderPickerCancelled();
           return;
         }
 
         mOnReminderPickedListener.onReminderPicked(reminder);
         mOnReminderPickedListener.onRecurrenceReminderPicked(
-                RecurrenceHelper.buildRecurrenceRuleByRecurrenceOptionAndRule(recurrenceOption, recurrenceRule));
+            RecurrenceHelper.buildRecurrenceRuleByRecurrenceOptionAndRule(recurrenceOption,
+                recurrenceRule));
       }
-    });
+    };
+  }
+
+
+  /**
+   * Show date and time pickers
+   */
+  private void showDateTimeSelectors(Calendar reminder, String recurrenceRule) {
+    SublimePickerFragment pickerFrag = new SublimePickerFragment();
+    pickerFrag.setCallback(callback());
 
     int displayOptions = 0;
     displayOptions |= SublimeOptions.ACTIVATE_DATE_PICKER;

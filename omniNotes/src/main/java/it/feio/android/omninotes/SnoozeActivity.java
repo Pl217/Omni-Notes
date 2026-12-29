@@ -163,6 +163,12 @@ public class SnoozeActivity extends AppCompatActivity implements OnReminderPicke
     }
   }
 
+  /** This screen is invisible: left open, it would cover the phone and swallow every tap */
+  @Override
+  public void onReminderPickerCancelled() {
+    finish();
+  }
+
   @Override
   public void onRecurrenceReminderPicked(String recurrenceRule) {
     if (note != null) {

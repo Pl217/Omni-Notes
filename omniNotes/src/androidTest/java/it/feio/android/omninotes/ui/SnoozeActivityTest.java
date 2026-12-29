@@ -35,6 +35,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.AsyncTask;
 import androidx.test.core.app.ApplicationProvider;
+import androidx.test.espresso.Espresso;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.ActivityTestRule;
@@ -435,6 +436,24 @@ public class SnoozeActivityTest extends BaseAndroidTestCase {
     waitForNotificationDismissed(note.get_id());
     waitForActivityToFinish();
     assertEquals(changedAlarm, dbHelper.getNote(note.get_id()).getAlarm());
+  }
+
+  /** The invisible screen behind the picker swallowed every tap until the home button */
+  @Test
+  public void closingThePostponePickerClosesTheScreenBehindIt() {
+    var note = createRecurringNote("content");
+    launchReminderAction(ACTION_POSTPONE, new Note(note));
+    long deadline = System.currentTimeMillis() + TIMEOUT;
+    while (activityRule.getActivity().getSupportFragmentManager()
+        .findFragmentByTag("SUBLIME_PICKER") == null) {
+      assertTrue("The picker is shown", System.currentTimeMillis() < deadline);
+      sleep(POLL_INTERVAL);
+    }
+
+    Espresso.pressBackUnconditionally();
+
+    waitForActivityToFinish();
+    assertEquals(note.getAlarm(), dbHelper.getNote(note.get_id()).getAlarm());
   }
 
   @Test

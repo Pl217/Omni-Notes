@@ -17,6 +17,7 @@
 
 package it.feio.android.omninotes.utils.date;
 
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -76,6 +77,15 @@ public class SublimePickerFragment extends DialogFragment {
 
   public void setCallback(Callback callback) {
     mCallback = callback;
+  }
+
+  /** Back or a tap outside, which the Cancel button of the picker doesn't cover */
+  @Override
+  public void onCancel(@NonNull DialogInterface dialog) {
+    super.onCancel(dialog);
+    if (mCallback != null) {
+      mCallback.onCancelled();
+    }
   }
 
   @Nullable

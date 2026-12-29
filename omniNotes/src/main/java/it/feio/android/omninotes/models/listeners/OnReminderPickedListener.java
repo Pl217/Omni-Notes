@@ -23,4 +23,8 @@ public interface OnReminderPickedListener {
   void onReminderPicked(long reminder);
 
   void onRecurrenceReminderPicked(String recurrenceRule);
+
+  /** Closed without a time: by its Cancel button, Back, a tap outside it or a time in the past */
+  default void onReminderPickerCancelled() {
+  }
 }
