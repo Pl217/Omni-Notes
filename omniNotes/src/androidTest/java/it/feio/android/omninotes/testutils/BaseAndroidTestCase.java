@@ -33,8 +33,10 @@ import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Build.VERSION_CODES;
+import android.os.Looper;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.test.core.app.ApplicationProvider;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.rule.GrantPermissionRule;
 import com.pixplicity.easyprefs.library.Prefs;
 import de.greenrobot.event.EventBus;
@@ -166,8 +168,7 @@ public class BaseAndroidTestCase {
 
     dbHelper.updateNote(note, false);
 
-    EventBus.getDefault().post(new NotesUpdatedEvent(Collections.singletonList(note)));
-    EventBus.getDefault().post(new CategoriesUpdatedEvent());
+    notifyNotesChanged(Collections.singletonList(note));
 
     return note;
   }
@@ -187,15 +188,13 @@ public class BaseAndroidTestCase {
   protected void archiveNotes(List<Note> notes, boolean archive) {
     notes.forEach(n -> dbHelper.archiveNote(n, archive));
 
-    EventBus.getDefault().post(new NotesUpdatedEvent(notes));
-    EventBus.getDefault().post(new CategoriesUpdatedEvent());
+    notifyNotesChanged(notes);
   }
 
   protected void trashNotes(List<Note> notes, boolean trash) {
     notes.forEach(n -> dbHelper.trashNote(n, trash));
 
-    EventBus.getDefault().post(new NotesUpdatedEvent(notes));
-    EventBus.getDefault().post(new CategoriesUpdatedEvent());
+    notifyNotesChanged(notes);
   }
 
   protected void createCategory(String categoryName) {
@@ -207,7 +206,26 @@ public class BaseAndroidTestCase {
 
     dbHelper.updateCategory(category);
 
-    EventBus.getDefault().post(new CategoriesUpdatedEvent());
+    notifyNotesChanged(null);
+  }
+
+  /**
+   * Tells the open screens that notes changed (null: only reload them), on the main thread as the
+   * app does. Posted from the test's thread, the list's reload could overlap the one the screen
+   * started when it opened, and the older result could win, leaving out the new note.
+   */
+  protected static void notifyNotesChanged(List<Note> notes) {
+    Runnable post = () -> {
+      if (notes != null) {
+        EventBus.getDefault().post(new NotesUpdatedEvent(notes));
+      }
+      EventBus.getDefault().post(new CategoriesUpdatedEvent());
+    };
+    if (Looper.myLooper() == Looper.getMainLooper()) {
+      post.run();
+    } else {
+      InstrumentationRegistry.getInstrumentation().runOnMainSync(post);
+    }
   }
 
   /**

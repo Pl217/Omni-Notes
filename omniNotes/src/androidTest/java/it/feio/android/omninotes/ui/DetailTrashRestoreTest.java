@@ -74,6 +74,8 @@ public class DetailTrashRestoreTest extends BaseEspressoTest {
     waitForTrash(note);
     assertFalse(isPinnedNotificationActive(note));
 
+    // Nothing reloads the drawer after this trashing, so it would have no Trash entry
+    notifyNotesChanged(null);
     navigateToDrawerItem(isTrashItem());
     onView(isRoot()).perform(waitForCondition("trash list is shown", () -> notesListSize() == 1));
     onView(withId(R.id.list)).perform(RecyclerViewActions.actionOnItemAtPosition(0, click()));

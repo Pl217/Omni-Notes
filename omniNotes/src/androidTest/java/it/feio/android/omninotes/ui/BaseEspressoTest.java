@@ -38,6 +38,7 @@ import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.widget.ListAdapter;
 import android.widget.ListView;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.espresso.PerformException;
 import androidx.test.espresso.UiController;
 import androidx.test.espresso.ViewAction;
@@ -101,6 +102,12 @@ public class BaseEspressoTest extends BaseAndroidTestCase {
   }
 
   void selectNoteInList(int number) {
+    // The list loads in the background, so a note just created may not be in it yet
+    onView(isRoot()).perform(waitForCondition("the list shows note " + number, () -> {
+      RecyclerView list = activityRule.getActivity().findViewById(R.id.list);
+      return list != null && list.getAdapter() != null
+          && list.getAdapter().getItemCount() > number;
+    }));
     onView(withId(R.id.list)).perform(RecyclerViewActions.actionOnItemAtPosition(number, click()));
   }
 
