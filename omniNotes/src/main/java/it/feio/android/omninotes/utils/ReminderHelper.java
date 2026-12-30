@@ -43,6 +43,7 @@ import it.feio.android.omninotes.helpers.date.DateHelper;
 import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.receiver.AlarmReceiver;
+import it.feio.android.omninotes.reminders.ReminderAlarmActivity;
 import it.feio.android.omninotes.reminders.ReminderLog;
 import it.feio.android.omninotes.reminders.ReminderNotification;
 import it.feio.android.omninotes.utils.date.DateUtils;
@@ -98,13 +99,19 @@ public class ReminderHelper {
         // The only alarm that Xiaomi's battery saver doesn't hold back until the phone is
         // unlocked, and the one Xiaomi Notes uses
         AlarmManagerCompat.setAlarmClock(am, reminder, openNote(context, note), sender);
+        // A second one opening the reminder screen directly, in case Xiaomi refuses to start the
+        // app for the first. Whichever arrives first shows the reminder.
+        AlarmManagerCompat.setAlarmClock(am, reminder, openNote(context, note),
+            ReminderAlarmActivity.alarm(context, note, getRequestCode(note), false));
       } else {
         // Goes off while the phone lies idle (Doze), but some phones hold it back
         AlarmManagerCompat.setExactAndAllowWhileIdle(am, AlarmManager.RTC_WAKEUP, reminder,
             sender);
+        cancelScreenAlarm(context, note);
       }
       ReminderLog.add(context, "SET " + ReminderLog.describe(note) + " for "
-          + ReminderLog.time(reminder) + (strong ? " as an alarm clock" : " as an exact alarm"));
+          + ReminderLog.time(reminder)
+          + (strong ? " as two alarm clocks, to the app and to the screen" : " as an exact alarm"));
     }
   }
 
@@ -142,7 +149,35 @@ public class ReminderHelper {
           immutablePendingIntentFlag(0));
       am.cancel(p);
       p.cancel();
+      cancelScreenAlarm(context, note);
     }
+  }
+
+  /** The second alarm of a strong reminder, see {@link ReminderAlarmActivity#alarm} */
+  private static void cancelScreenAlarm(Context context, Note note) {
+    PendingIntent screen = ReminderAlarmActivity.alarm(context, note, getRequestCode(note), true);
+    if (screen != null) {
+      context.getSystemService(AlarmManager.class).cancel(screen);
+      screen.cancel();
+    }
+  }
+
+  /**
+   * "next alarm clock: ours, for 2026-12-30 18:30:00, overdue". Android lists alarm clocks until
+   * they go off, so an overdue one of ours was held back, while ours gone without the reminder
+   * arriving means the app was refused the start.
+   */
+  static String nextAlarmClock(Context context, long now) {
+    AlarmManager.AlarmClockInfo next = context.getSystemService(AlarmManager.class)
+        .getNextAlarmClock();
+    if (next == null) {
+      return "no alarm clock is waiting";
+    }
+    PendingIntent show = next.getShowIntent();
+    boolean ours = show != null && context.getPackageName().equals(show.getCreatorPackage());
+    return "next alarm clock: " + (ours ? "ours" : "another app's") + ", for "
+        + ReminderLog.time(next.getTriggerTime())
+        + (next.getTriggerTime() <= now ? ", overdue" : "");
   }
 
   /**
@@ -184,11 +219,12 @@ public class ReminderHelper {
     List<Note> notes = DbHelper.getInstance().getNotesWithReminderNotFired();
     ReminderLog.add(context, "CHECK after " + after + ", " + notes.size()
         + " reminders not shown yet" + (ReminderLog.appJustStarted() ? ", app started for it"
-        : ""));
+        : "") + ", " + nextAlarmClock(context, now));
     for (Note note : notes) {
       long due = Long.parseLong(note.getAlarm());
-      // Android deletes the alarms of an app that is stopped
-      String alarm = checkReminder(context, note) ? "its alarm was still set" : "no alarm left";
+      // Stopping an app (not just swiping it away) deletes its alarms
+      String alarm = checkReminder(context, note) ? "the app was not stopped"
+          : "the app was stopped, its alarms were gone";
       String reminder = "  " + ReminderLog.describe(note) + " due " + ReminderLog.time(due);
       if (due > now) {
         ReminderLog.add(context, reminder + ": " + alarm);

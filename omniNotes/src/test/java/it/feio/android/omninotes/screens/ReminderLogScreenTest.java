@@ -56,6 +56,8 @@ import org.robolectric.shadows.ShadowToast;
 public class ReminderLogScreenTest extends BaseScreenTest {
 
   private static final long MINUTE = 60_000L;
+  /** A reminder this close goes by during the test, whose clock runs in real time */
+  private static final long SOON = 1500L;
 
   private final Context context = RuntimeEnvironment.getApplication();
 
@@ -70,7 +72,7 @@ public class ReminderLogScreenTest extends BaseScreenTest {
     Note coming = noteWithReminder(System.currentTimeMillis() + 60 * MINUTE);
     ReminderHelper.addReminder(context, coming);
     assertLogged("SET #" + coming.get_id() + " Doctor for "
-        + ReminderLog.time(Long.parseLong(coming.getAlarm())) + " as an alarm clock");
+        + ReminderLog.time(Long.parseLong(coming.getAlarm())) + " as two alarm clocks, to the app and to the screen");
 
     // Robolectric starts its clock with the test, as if the alarm had started the app
     Note first = noteWithReminder(System.currentTimeMillis() - 1000);
@@ -98,9 +100,43 @@ public class ReminderLogScreenTest extends BaseScreenTest {
 
     ReminderHelper.restoreReminders(context, "the app opened");
 
-    assertLogged("CHECK after the app opened, 2 reminders not shown yet(, app started for it)?");
-    assertLogged("  #" + kept.get_id() + " Doctor due .*: its alarm was still set");
-    assertLogged("  #" + lost.get_id() + " Doctor due .*: no alarm left");
+    assertLogged("CHECK after the app opened, 2 reminders not shown yet(, app started for it)?, "
+        + "next alarm clock: ours, for " + ReminderLog.time(Long.parseLong(kept.getAlarm())));
+    assertLogged("  #" + kept.get_id() + " Doctor due .*: the app was not stopped");
+    assertLogged("  #" + lost.get_id() + " Doctor due .*: the app was stopped, its alarms were gone");
+  }
+
+  @Test
+  public void anAlarmStillWaitingAfterItsTimeWasHeldBack() {
+    Note held = noteWithReminder(System.currentTimeMillis() + SOON);
+    ReminderHelper.addReminder(context, held);
+    // The phone doesn't let the alarm go off
+    waitPast(SOON);
+
+    ReminderHelper.restoreReminders(context, "the app opened");
+
+    assertLogged("CHECK after the app opened, 1 reminders not shown yet(, app started for it)?, "
+        + "next alarm clock: ours, "
+        + "for " + ReminderLog.time(Long.parseLong(held.getAlarm())) + ", overdue");
+    assertLogged("CATCH-UP #" + held.get_id() + " .*: shown");
+  }
+
+  @Test
+  public void anAlarmGoneWithoutItsReminderLeavesNoOverdueAlarm() {
+    Note refused = noteWithReminder(System.currentTimeMillis() + SOON);
+    ReminderHelper.addReminder(context, refused);
+    waitPast(SOON);
+    // The alarms went off, but the phone didn't start the app for them
+    ShadowAlarmManager alarms = shadowOf(context.getSystemService(android.app.AlarmManager.class));
+    while (alarms.getNextScheduledAlarm() != null) {
+      // Taken off the list without being delivered
+    }
+
+    ReminderHelper.restoreReminders(context, "the app opened");
+
+    assertLogged("CHECK after the app opened, 1 reminders not shown yet(, app started for it)?, "
+        + "no alarm clock is waiting");
+    assertLogged("  #" + refused.get_id() + " Doctor due .*: missed, the app was not stopped");
   }
 
   @Test
@@ -110,7 +146,7 @@ public class ReminderLogScreenTest extends BaseScreenTest {
 
     ReminderHelper.restoreReminders(context, "the phone started");
 
-    assertLogged("  #" + missed.get_id() + " Doctor due .*: missed, no alarm left");
+    assertLogged("  #" + missed.get_id() + " Doctor due .*: missed, the app was stopped, its alarms were gone");
     assertLogged("CATCH-UP #" + missed.get_id() + " Doctor due .*, 60\\d s late: shown");
     assertLogged("  #" + old.get_id() + " Doctor due .*: missed long ago, not shown");
   }
@@ -205,6 +241,14 @@ public class ReminderLogScreenTest extends BaseScreenTest {
     Pattern line = Pattern.compile("^\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d  " + regex + "$",
         Pattern.MULTILINE);
     assertTrue("Expected a line matching\n" + regex + "\nin\n" + log, line.matcher(log).find());
+  }
+
+  private static void waitPast(long ahead) {
+    try {
+      Thread.sleep(ahead + 200);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
   }
 
   private Note noteWithReminder(long due) {

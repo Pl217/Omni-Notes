@@ -33,6 +33,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
+import android.os.Bundle;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
@@ -69,6 +70,8 @@ import org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm;
 public class ReminderScreenTest extends BaseScreenTest {
 
   private static final long MINUTE = 60_000L;
+  /** A reminder this close goes by during the test, whose clock runs in real time */
+  private static final long SOON = 1500L;
 
   private final Context context = RuntimeEnvironment.getApplication();
   private ActivityController<ReminderAlarmActivity> alarmScreen;
@@ -105,6 +108,79 @@ public class ReminderScreenTest extends BaseScreenTest {
 
     ReminderHelper.removeReminder(context, note);
     assertNull(alarmManager().getNextAlarmClock());
+  }
+
+  @Test
+  public void strongRemindersAlsoOpenTheScreenDirectly() {
+    Note note = noteWithReminder(System.currentTimeMillis() + 60 * MINUTE);
+    ReminderHelper.addReminder(context, note);
+
+    List<ScheduledAlarm> alarms = shadowOf(alarmManager()).getScheduledAlarms();
+    assertEquals(2, alarms.size());
+    Intent toApp = shadowOf(alarms.get(0).operation).getSavedIntent();
+    Intent toScreen = shadowOf(alarms.get(1).operation).getSavedIntent();
+    if (!toApp.getComponent().getClassName().equals(AlarmReceiver.class.getName())) {
+      Intent swap = toApp;
+      toApp = toScreen;
+      toScreen = swap;
+    }
+    assertEquals(AlarmReceiver.class.getName(), toApp.getComponent().getClassName());
+    assertEquals(ReminderAlarmActivity.class.getName(), toScreen.getComponent().getClassName());
+    assertEquals(ReminderAlarmActivity.ACTION_FROM_ALARM, toScreen.getAction());
+    for (ScheduledAlarm alarm : alarms) {
+      assertEquals(Long.parseLong(note.getAlarm()), alarm.getTriggerAtMs());
+    }
+
+    ReminderHelper.removeReminder(context, note);
+    assertTrue("Both are cancelled", shadowOf(alarmManager()).getScheduledAlarms().isEmpty());
+
+    ReminderHelper.addReminder(context, note);
+    Prefs.edit().putBoolean(ReminderNotification.PREF_STRONG, false).commit();
+    ReminderHelper.addReminder(context, note);
+    alarms = shadowOf(alarmManager()).getScheduledAlarms();
+    assertEquals("Turning strong reminders off cancels the screen alarm", 1, alarms.size());
+    assertEquals(AlarmReceiver.class.getName(),
+        shadowOf(alarms.get(0).operation).getSavedIntent().getComponent().getClassName());
+  }
+
+  @Test
+  public void theScreenAlarmArrivingFirstShowsTheReminderOnce() {
+    Note note = noteWithReminder(System.currentTimeMillis() + SOON);
+    ReminderHelper.addReminder(context, note);
+    Intent toScreen = screenAlarmIntent();
+    waitPast(SOON);
+
+    alarmScreen = Robolectric.buildActivity(ReminderAlarmActivity.class, toScreen).setup();
+    ReminderAlarmActivity screen = alarmScreen.get();
+    assertFalse(screen.isFinishing());
+    assertEquals("Doctor", text(screen, R.id.reminder_title));
+    Notification shown = shownNotification(note);
+    assertNotNull("Still in the notifications", shown);
+    assertNull("The screen is open already, so the notification doesn't open another",
+        shown.fullScreenIntent);
+    assertTrue(DbHelper.getInstance().getNote(note.get_id()).isReminderFired());
+    // What turning the phone does: the screen starts again from its saved state
+    ActivityController<ReminderAlarmActivity> turned = Robolectric.buildActivity(
+        ReminderAlarmActivity.class, toScreen).setup(new Bundle());
+    assertFalse("Turning the phone keeps the screen", turned.get().isFinishing());
+    turned.pause().stop().destroy();
+
+    notificationManager().cancelAll();
+    deliverAlarm(note);
+    assertNull("The other alarm doesn't show it again", shownNotification(note));
+  }
+
+  @Test
+  public void theScreenAlarmArrivingSecondDoesNotOpenAnotherScreen() {
+    Note note = noteWithReminder(System.currentTimeMillis() + SOON);
+    ReminderHelper.addReminder(context, note);
+    Intent toScreen = screenAlarmIntent();
+    waitPast(SOON);
+    deliverAlarm(note);
+    assertNotNull(shownNotification(note).fullScreenIntent);
+
+    alarmScreen = Robolectric.buildActivity(ReminderAlarmActivity.class, toScreen).setup();
+    assertTrue(alarmScreen.get().isFinishing());
   }
 
   @Test
@@ -282,6 +358,14 @@ public class ReminderScreenTest extends BaseScreenTest {
         & WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) != 0;
   }
 
+  private static void waitPast(long ahead) {
+    try {
+      Thread.sleep(ahead + 200);
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+  }
+
   private Note noteWithReminder(long due) {
     Note note = new Note();
     note.setTitle("Doctor");
@@ -302,6 +386,17 @@ public class ReminderScreenTest extends BaseScreenTest {
     Intent intent = new Intent(context, AlarmReceiver.class)
         .putExtra(INTENT_NOTE, ParcelableUtil.marshall(note));
     new AlarmReceiver().onReceive(context, intent);
+  }
+
+  /** What the second alarm of a strong reminder opens */
+  private Intent screenAlarmIntent() {
+    for (ScheduledAlarm alarm : shadowOf(alarmManager()).getScheduledAlarms()) {
+      Intent intent = shadowOf(alarm.operation).getSavedIntent();
+      if (ReminderAlarmActivity.ACTION_FROM_ALARM.equals(intent.getAction())) {
+        return intent;
+      }
+    }
+    throw new AssertionError("No alarm opens the reminder screen");
   }
 
   private void openAlarmScreen(Note note) {

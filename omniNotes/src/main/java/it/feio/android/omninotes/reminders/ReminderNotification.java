@@ -62,6 +62,14 @@ public final class ReminderNotification {
 
   /** Shows a reminder that has just gone off, {@code due} being the time it was set for */
   public static void fire(Context context, Note note, long due) {
+    fire(context, note, due, true);
+  }
+
+  /**
+   * @param fullScreen false when the reminder screen is opening already, as the alarm that opens it
+   *     directly does, so that the notification doesn't open a second one
+   */
+  public static void fire(Context context, Note note, long due, boolean fullScreen) {
     PendingIntent piSnooze = IntentHelper
         .getNotePendingIntent(context, SnoozeActivity.class, ACTION_SNOOZE, note);
     PendingIntent piPostpone = IntentHelper
@@ -98,8 +106,10 @@ public final class ReminderNotification {
 
     if (strong) {
       builder.setCategory(NotificationCompat.CATEGORY_REMINDER)
-          .setPriority(NotificationCompat.PRIORITY_HIGH)
-          .setFullScreenIntent(ReminderAlarmActivity.pendingIntent(context, note, due), true);
+          .setPriority(NotificationCompat.PRIORITY_HIGH);
+      if (fullScreen) {
+        builder.setFullScreenIntent(ReminderAlarmActivity.pendingIntent(context, note, due), true);
+      }
     } else {
       helper.setRingtone(Prefs.getString("settings_notification_ringtone", null));
       if (Prefs.getBoolean("settings_notification_vibration", true)) {

@@ -19,6 +19,7 @@ package it.feio.android.omninotes.reminders;
 import static it.feio.android.omninotes.utils.ConstantsBase.ACTION_POSTPONE;
 import static it.feio.android.omninotes.utils.ConstantsBase.INTENT_NOTE;
 
+import android.app.ActivityOptions;
 import android.app.KeyguardManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -43,6 +44,7 @@ import it.feio.android.omninotes.helpers.IntentHelper;
 import it.feio.android.omninotes.helpers.LanguageHelper;
 import it.feio.android.omninotes.helpers.date.DateHelper;
 import it.feio.android.omninotes.models.Note;
+import it.feio.android.omninotes.receiver.AlarmReceiver;
 import it.feio.android.omninotes.utils.TextHelper;
 
 /**
@@ -61,11 +63,37 @@ public class ReminderAlarmActivity extends AppCompatActivity {
   private Note note;
   private long due;
 
+  /** Opened by the alarm itself rather than by the notification */
+  public static final String ACTION_FROM_ALARM = "action_reminder_from_alarm";
+
   static PendingIntent pendingIntent(Context context, Note note, long due) {
     Intent intent = ReminderNotification.noteIntent(context, ReminderAlarmActivity.class, null,
         note, due).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
     return PendingIntent.getActivity(context, IntentHelper.getUniqueRequestCode(note), intent,
         IntentHelper.immutablePendingIntentFlag(PendingIntent.FLAG_UPDATE_CURRENT));
+  }
+
+  /**
+   * The second alarm of a strong reminder, which opens this screen directly instead of going
+   * through {@link AlarmReceiver}: a test of whether Xiaomi lets it through when it refuses to
+   * start the app for the receiver. Null with {@code onlyExisting} when there is none.
+   */
+  public static PendingIntent alarm(Context context, Note note, int requestCode,
+      boolean onlyExisting) {
+    Intent intent = ReminderNotification.noteIntent(context, ReminderAlarmActivity.class,
+        ACTION_FROM_ALARM, note, note.getAlarm() == null ? 0 : Long.parseLong(note.getAlarm()))
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+    int flags = IntentHelper.immutablePendingIntentFlag(
+        onlyExisting ? PendingIntent.FLAG_NO_CREATE : PendingIntent.FLAG_UPDATE_CURRENT);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+      // Lets the alarm open the screen while the app is in the background, where Android allows it
+      Bundle options = ActivityOptions.makeBasic()
+          .setPendingIntentCreatorBackgroundActivityStartMode(
+              ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
+          .toBundle();
+      return PendingIntent.getActivity(context, requestCode, intent, flags, options);
+    }
+    return PendingIntent.getActivity(context, requestCode, intent, flags);
   }
 
   @Override
@@ -79,6 +107,16 @@ public class ReminderAlarmActivity extends AppCompatActivity {
     showOverLockScreen();
 
     Note intentNote = getIntent().getParcelableExtra(INTENT_NOTE);
+    if (savedInstanceState == null && intentNote != null
+        && ACTION_FROM_ALARM.equals(getIntent().getAction())) {
+      // Shown already when the other alarm arrived first, which then opened its own screen.
+      // Only on the first start: a rotated screen is the same reminder.
+      if (!AlarmReceiver.deliver(this, intentNote, AlarmReceiver.VIA_SCREEN,
+          ReminderLog.appJustStarted(), false)) {
+        finish();
+        return;
+      }
+    }
     note = intentNote == null ? null : DbHelper.getInstance().getNote(intentNote.get_id());
     if (note == null || Boolean.TRUE.equals(note.isTrashed())) {
       if (intentNote != null) {
