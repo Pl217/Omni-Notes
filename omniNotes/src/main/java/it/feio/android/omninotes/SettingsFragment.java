@@ -35,7 +35,10 @@ import android.Manifest.permission;
 import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.Context;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
+import android.graphics.Typeface;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.AsyncTask;
@@ -50,6 +53,7 @@ import android.text.method.DigitsKeyListener;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.EditText;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
@@ -76,6 +80,7 @@ import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.intro.IntroActivity;
 import it.feio.android.omninotes.models.ONStyle;
 import it.feio.android.omninotes.models.PasswordValidator.Result;
+import it.feio.android.omninotes.reminders.ReminderLog;
 import it.feio.android.omninotes.reminders.ReminderNotification;
 import it.feio.android.omninotes.utils.PasswordHelper;
 import it.feio.android.omninotes.utils.ReminderHelper;
@@ -475,6 +480,14 @@ public class SettingsFragment extends PreferenceFragmentCompat {
       });
     }
 
+    Preference reminderLog = findPreference("settings_reminder_log");
+    if (reminderLog != null) {
+      reminderLog.setOnPreferenceClickListener(preference -> {
+        showReminderLog();
+        return true;
+      });
+    }
+
     // Strong reminders show over the lock screen only with full screen notifications allowed
     final SwitchPreference strongReminders = findPreference(ReminderNotification.PREF_STRONG);
     final Preference fullScreen = findPreference("settings_strong_reminders_full_screen");
@@ -734,4 +747,35 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
 
 
+
+  /** The log as text to read and copy, to send on when a reminder came late */
+  private void showReminderLog() {
+    String log = ReminderLog.read(requireContext());
+    TextView text = new TextView(requireContext());
+    text.setText(TextUtils.isEmpty(log) ? getString(R.string.reminder_log_empty) : log);
+    text.setTextIsSelectable(true);
+    text.setTypeface(Typeface.MONOSPACE);
+    text.setTextSize(11);
+    int padding = Math.round(20 * getResources().getDisplayMetrics().density);
+    text.setPadding(padding, padding, padding, 0);
+    ScrollView scroll = new ScrollView(requireContext());
+    scroll.addView(text);
+    // The newest lines are at the bottom
+    scroll.post(() -> scroll.fullScroll(View.FOCUS_DOWN));
+
+    MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(requireContext())
+        .setTitle(R.string.reminder_log)
+        .setView(scroll)
+        .setNegativeButton(R.string.reminder_log_close, null);
+    if (!TextUtils.isEmpty(log)) {
+      builder.setPositiveButton(R.string.reminder_log_copy, (dialog, which) -> {
+        ClipboardManager clipboard = requireContext().getSystemService(ClipboardManager.class);
+        clipboard.setPrimaryClip(ClipData.newPlainText(getString(R.string.reminder_log), log));
+        Toast.makeText(requireContext(), R.string.reminder_log_copied, Toast.LENGTH_SHORT)
+            .show();
+      }).setNeutralButton(R.string.reminder_log_clear,
+          (dialog, which) -> ReminderLog.clear(requireContext()));
+    }
+    builder.show();
+  }
 }

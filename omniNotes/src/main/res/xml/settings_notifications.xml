@@ -52,4 +52,10 @@
     android:title="@string/settings_notification_snooze_delay"
     app:iconSpaceReserved="false" />
 
+  <Preference
+    android:key="settings_reminder_log"
+    android:summary="@string/reminder_log_summary"
+    android:title="@string/reminder_log"
+    app:iconSpaceReserved="false" />
+
 </PreferenceScreen>

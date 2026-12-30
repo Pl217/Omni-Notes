@@ -120,7 +120,8 @@ public class MainActivity extends BaseActivity implements
     if (savedInstanceState == null) {
       // Alarms are gone if the app was stopped, as Xiaomi phones do to save battery
       Context appContext = getApplicationContext();
-      AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> ReminderHelper.restoreReminders(appContext));
+      AsyncTask.THREAD_POOL_EXECUTOR.execute(() -> ReminderHelper.restoreReminders(appContext,
+          "the app opened"));
     }
 
     getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {

@@ -50,7 +50,18 @@ public class AlarmRestoreOnRebootService extends JobIntentService {
 
     BaseActivity.notifyAppWidgets(mContext);
 
-    ReminderHelper.restoreReminders(mContext);
+    ReminderHelper.restoreReminders(mContext, after(intent.getAction()));
   }
 
+
+  /** For the reminder log */
+  static String after(String action) {
+    if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+      return "the app was updated";
+    } else if (Intent.ACTION_TIME_CHANGED.equals(action)
+        || Intent.ACTION_TIMEZONE_CHANGED.equals(action)) {
+      return "the time or time zone changed";
+    }
+    return "the phone started";
+  }
 }

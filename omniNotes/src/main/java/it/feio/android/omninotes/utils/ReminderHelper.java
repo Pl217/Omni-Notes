@@ -39,14 +39,15 @@ import it.feio.android.omninotes.MainActivity;
 import it.feio.android.omninotes.OmniNotes;
 import it.feio.android.omninotes.R;
 import it.feio.android.omninotes.db.DbHelper;
-import it.feio.android.omninotes.helpers.LogDelegate;
 import it.feio.android.omninotes.helpers.date.DateHelper;
 import it.feio.android.omninotes.helpers.notifications.NotificationsHelper;
 import it.feio.android.omninotes.models.Note;
 import it.feio.android.omninotes.receiver.AlarmReceiver;
+import it.feio.android.omninotes.reminders.ReminderLog;
 import it.feio.android.omninotes.reminders.ReminderNotification;
 import it.feio.android.omninotes.utils.date.DateUtils;
 import java.util.Calendar;
+import java.util.List;
 
 
 public class ReminderHelper {
@@ -70,6 +71,8 @@ public class ReminderHelper {
         AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
 
         if (!alarmManager.canScheduleExactAlarms()) {
+          ReminderLog.add(context, "NOT SET " + ReminderLog.describe(note)
+              + ", alarms and reminders are not allowed");
           // Only possible on Android 12, where this can still be switched off
           new Handler(context.getMainLooper()).post(() -> Toast.makeText(context,
               R.string.reminders_need_alarms_allowed, LENGTH_LONG).show());
@@ -90,7 +93,8 @@ public class ReminderHelper {
       );
 
       AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-      if (ReminderNotification.isStrong()) {
+      boolean strong = ReminderNotification.isStrong();
+      if (strong) {
         // The only alarm that Xiaomi's battery saver doesn't hold back until the phone is
         // unlocked, and the one Xiaomi Notes uses
         AlarmManagerCompat.setAlarmClock(am, reminder, openNote(context, note), sender);
@@ -99,6 +103,8 @@ public class ReminderHelper {
         AlarmManagerCompat.setExactAndAllowWhileIdle(am, AlarmManager.RTC_WAKEUP, reminder,
             sender);
       }
+      ReminderLog.add(context, "SET " + ReminderLog.describe(note) + " for "
+          + ReminderLog.time(reminder) + (strong ? " as an alarm clock" : " as an exact alarm"));
     }
   }
 
@@ -170,22 +176,32 @@ public class ReminderHelper {
    * {@link #CATCH_UP_WITHIN}. Run when the app opens and after the phone starts: stopping the app
    * (as Xiaomi phones do to save battery) or turning the phone off deletes its alarms.
    */
-  public static synchronized void restoreReminders(Context context) {
+  public static synchronized void restoreReminders(Context context, String after) {
     long now = System.currentTimeMillis();
     // Without the permission (Android 12 only) setting a reminder asks for it, not on every start
     boolean canSchedule = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
         || context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
-    for (Note note : DbHelper.getInstance().getNotesWithReminderNotFired()) {
+    List<Note> notes = DbHelper.getInstance().getNotesWithReminderNotFired();
+    ReminderLog.add(context, "CHECK after " + after + ", " + notes.size()
+        + " reminders not shown yet" + (ReminderLog.appJustStarted() ? ", app started for it"
+        : ""));
+    for (Note note : notes) {
       long due = Long.parseLong(note.getAlarm());
+      // Android deletes the alarms of an app that is stopped
+      String alarm = checkReminder(context, note) ? "its alarm was still set" : "no alarm left";
+      String reminder = "  " + ReminderLog.describe(note) + " due " + ReminderLog.time(due);
       if (due > now) {
-        if (!canSchedule) {
-          continue;
+        ReminderLog.add(context, reminder + ": " + alarm);
+        if (canSchedule) {
+          addReminder(context, note, due);
         }
-        addReminder(context, note, due);
       } else if (now - due <= CATCH_UP_WITHIN) {
-        LogDelegate.i("Showing a reminder that was missed");
+        ReminderLog.add(context, reminder + ": missed, " + alarm);
         new AlarmReceiver().onReceive(context, new Intent(context, AlarmReceiver.class)
-            .putExtra(INTENT_NOTE, ParcelableUtil.marshall(note)));
+            .putExtra(INTENT_NOTE, ParcelableUtil.marshall(note))
+            .putExtra(AlarmReceiver.EXTRA_CATCH_UP, true));
+      } else {
+        ReminderLog.add(context, reminder + ": missed long ago, not shown");
       }
     }
   }

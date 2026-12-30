@@ -266,12 +266,12 @@ public class ReminderScreenTest extends BaseScreenTest {
   @Test
   public void aMissedReminderIsShownOnce() {
     Note missed = noteWithReminder(System.currentTimeMillis() - 10 * MINUTE);
-    ReminderHelper.restoreReminders(context);
+    ReminderHelper.restoreReminders(context, "the app opened");
     assertNotNull(shownNotification(missed));
     notificationManager().cancelAll();
 
     // The alarm arriving late, or the app opening again
-    ReminderHelper.restoreReminders(context);
+    ReminderHelper.restoreReminders(context, "the app opened");
     deliverAlarm(missed);
 
     assertNull(shownNotification(missed));

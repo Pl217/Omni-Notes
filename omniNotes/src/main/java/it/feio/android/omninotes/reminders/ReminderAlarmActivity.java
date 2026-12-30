@@ -88,6 +88,8 @@ public class ReminderAlarmActivity extends AppCompatActivity {
       return;
     }
     due = getIntent().getLongExtra(ReminderNotification.EXTRA_DUE, 0);
+    // Tells whether the phone lets the reminder over the lock screen
+    ReminderLog.add(this, "SCREEN " + ReminderLog.describe(note) + " shown full screen");
 
     ActivityReminderAlarmBinding binding = ActivityReminderAlarmBinding.inflate(
         getLayoutInflater());
