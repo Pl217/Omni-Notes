@@ -84,22 +84,14 @@ public class NotificationsHelper {
                     .name, notificationChannel.importance);
             channel.setDescription(notificationChannel.description);
 
-            if (notificationChannelNames
-                == NotificationChannels.NotificationChannelNames.REMINDER_ALARMS) {
-              // Lights the screen up with the note, without a sound, like Xiaomi Notes
-              channel.setSound(null, null);
-              channel.enableVibration(false);
-            } else {
-              channel.setSound(sound, new AudioAttributes.Builder()
-                  .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                  .setUsage(AudioAttributes.USAGE_NOTIFICATION)
-                  .build());
-            }
+            AudioAttributes audioAttributes = new AudioAttributes.Builder()
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                .build();
+            channel.setSound(sound, audioAttributes);
 
             mNotificationManager.createNotificationChannel(channel);
           });
-      // Strong reminders of 6.5.2-9 rang, and a channel can't lose its sound once created
-      mNotificationManager.deleteNotificationChannel(NotificationChannels.OLD_REMINDER_ALARMS_ID);
     }
   }
 

@@ -33,9 +33,6 @@ import java.util.Map;
 public class NotificationChannels {
 
 
-  /** Strong reminders of 6.5.2-9, which rang */
-  static final String OLD_REMINDER_ALARMS_ID = CHANNEL_REMINDERS_ID + "_alarms";
-
   protected static final Map<NotificationChannelNames, NotificationChannel> channels;
 
   static {
@@ -50,11 +47,6 @@ public class NotificationChannels {
         OmniNotes.getAppContext().getString(R.string.channel_reminders_name),
         OmniNotes.getAppContext().getString(R.string.channel_reminders_description),
         CHANNEL_REMINDERS_ID));
-    channels.put(NotificationChannelNames.REMINDER_ALARMS, new NotificationChannel(
-        NotificationManager.IMPORTANCE_HIGH,
-        OmniNotes.getAppContext().getString(R.string.channel_reminder_alarms_name),
-        OmniNotes.getAppContext().getString(R.string.channel_reminder_alarms_description),
-        CHANNEL_REMINDERS_ID + "_screen"));
     channels.put(NotificationChannelNames.PINNED, new NotificationChannel(
         NotificationManager.IMPORTANCE_DEFAULT,
         OmniNotes.getAppContext().getString(R.string.channel_pinned_name),
@@ -63,7 +55,7 @@ public class NotificationChannels {
   }
 
   public enum NotificationChannelNames {
-    BACKUPS, REMINDERS, REMINDER_ALARMS, PINNED
+    BACKUPS, REMINDERS, PINNED
   }
 
 }
