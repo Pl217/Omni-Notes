@@ -987,6 +987,9 @@ public class DetailFragment extends BaseFragment implements OnReminderPickedList
         .setVisible(noteTmp.isChecklist() && binding.checklist.getCheckedCount() > 0);
     menu.findItem(R.id.menu_lock).setVisible(!noteTmp.isLocked());
     menu.findItem(R.id.menu_unlock).setVisible(noteTmp.isLocked());
+    // A trashed note shows Restore and Delete as icons, so Attachment gives them room
+    menu.findItem(R.id.menu_attachment).setShowAsAction(noteTmp.isTrashed()
+        ? MenuItem.SHOW_AS_ACTION_NEVER : MenuItem.SHOW_AS_ACTION_ALWAYS);
     // If note is trashed only this options will be available from menu
     if (noteTmp.isTrashed()) {
       menu.findItem(R.id.menu_untrash).setVisible(true);

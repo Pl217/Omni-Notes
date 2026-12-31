@@ -31,28 +31,28 @@
     android:orderInCategory="150"
     android:title="@string/filter_old_reminders"
     android:visible="false"
-    app:showAsAction="ifRoom" />
+    app:showAsAction="always" />
   <item
     android:id="@+id/menu_filter_remove"
     android:icon="@drawable/ic_filter_remove_white_24dp"
     android:orderInCategory="150"
     android:title="@string/remove_filter_old_reminders"
     android:visible="false"
-    app:showAsAction="ifRoom" />
+    app:showAsAction="always" />
   <item
     android:id="@+id/menu_filter_category"
     android:icon="@drawable/ic_filter_white_24dp"
     android:orderInCategory="150"
     android:title="@string/filter_archived"
     android:visible="false"
-    app:showAsAction="ifRoom" />
+    app:showAsAction="always" />
   <item
     android:id="@+id/menu_filter_category_remove"
     android:icon="@drawable/ic_filter_remove_white_24dp"
     android:orderInCategory="150"
     android:title="@string/remove_filter_archived"
     android:visible="false"
-    app:showAsAction="ifRoom" />
+    app:showAsAction="always" />
   <item
     android:id="@+id/menu_share"
     android:icon="@drawable/ic_share_white_24dp"
@@ -77,7 +77,7 @@
   <item
     android:id="@+id/menu_tags"
     android:icon="@drawable/ic_loyalty_white_24dp"
-    android:orderInCategory="250"
+    android:orderInCategory="1050"
     android:title="@string/tags"
     android:visible="false"
     app:showAsAction="always" />
@@ -88,7 +88,7 @@
     android:visible="false" />
   <item
     android:id="@+id/menu_select_all"
-    android:icon="@drawable/ic_select_all_white_24dp"
+    android:icon="@drawable/ic_done_all_white_24dp"
     android:orderInCategory="300"
     app:showAsAction="ifRoom"
     android:title="@string/select_all"
@@ -116,44 +116,46 @@
     app:showAsAction="ifRoom" />
   <item
     android:id="@+id/menu_trash"
-    android:icon="@drawable/ic_delete_black_48dp"
+    android:icon="@drawable/ic_delete_white_24dp"
     android:orderInCategory="1100"
     android:title="@string/trash"
     android:visible="false"
-    app:showAsAction="ifRoom" />
+    app:showAsAction="always" />
   <item
     android:id="@+id/menu_untrash"
-    android:icon="@drawable/ic_undelete_white_24dp"
+    android:icon="@drawable/ic_restore_white_24dp"
     android:orderInCategory="1100"
     android:title="@string/untrash"
     android:visible="false"
-    app:showAsAction="ifRoom" />
+    app:showAsAction="always" />
   <item
     android:id="@+id/menu_delete"
-    android:icon="@drawable/ic_cancel_white_24dp"
+    android:icon="@drawable/ic_delete_forever_white_24dp"
     android:orderInCategory="1200"
     android:title="@string/delete"
     android:visible="false"
-    app:showAsAction="ifRoom" />
+    app:showAsAction="always" />
   <item
     android:id="@+id/menu_sort"
     android:icon="@drawable/ic_sort_white_24dp"
     android:orderInCategory="600"
     android:title="@string/sort"
     android:visible="false"
-    app:showAsAction="ifRoom">
+    app:showAsAction="always">
     <menu />
   </item>
   <item
     android:id="@+id/menu_expanded_view"
+    android:icon="@drawable/ic_view_agenda_white_24dp"
     android:orderInCategory="800"
-    app:showAsAction="never"
+    app:showAsAction="always"
     android:title="@string/expanded_view"
     android:visible="false" />
   <item
     android:id="@+id/menu_contracted_view"
+    android:icon="@drawable/ic_view_headline_white_24dp"
     android:orderInCategory="800"
-    app:showAsAction="never"
+    app:showAsAction="always"
     android:title="@string/contracted_view"
     android:visible="false" />
   <item

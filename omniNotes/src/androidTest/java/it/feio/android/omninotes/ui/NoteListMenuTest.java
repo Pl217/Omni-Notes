@@ -18,11 +18,12 @@
 package it.feio.android.omninotes.ui;
 
 import static androidx.test.espresso.Espresso.onView;
-import static androidx.test.espresso.Espresso.openActionBarOverflowOrOptionsMenu;
 import static androidx.test.espresso.action.ViewActions.click;
-import static androidx.test.espresso.matcher.ViewMatchers.withText;
-import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
+import static androidx.test.espresso.assertion.ViewAssertions.matches;
+import static androidx.test.espresso.matcher.ViewMatchers.isDisplayed;
+import static androidx.test.espresso.matcher.ViewMatchers.withId;
 
+import android.os.SystemClock;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.LargeTest;
 import it.feio.android.omninotes.R;
@@ -41,16 +42,13 @@ public class NoteListMenuTest extends BaseEspressoTest {
 
     createTestNote("A Title", "A content", 0);
 
-    // click overflow menu button
-    openActionBarOverflowOrOptionsMenu(getInstrumentation().getTargetContext());
+    // The view switch is an icon showing the view it switches to
+    onView(withId(R.id.menu_expanded_view)).perform(click());
+    onView(withId(R.id.menu_contracted_view)).check(matches(isDisplayed()));
 
-    // click expanded view menu item
-    onView(withText(R.string.expanded_view))
-        .perform(click());
-
-    openActionBarOverflowOrOptionsMenu(getInstrumentation().getTargetContext());
-
-    onView(withText(R.string.contracted_view))
-        .perform(click());
+    // The list ignores taps on its bar within a second of the last one
+    SystemClock.sleep(1100);
+    onView(withId(R.id.menu_contracted_view)).perform(click());
+    onView(withId(R.id.menu_expanded_view)).check(matches(isDisplayed()));
   }
 }

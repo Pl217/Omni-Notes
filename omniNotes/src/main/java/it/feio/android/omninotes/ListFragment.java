@@ -605,6 +605,12 @@ public class ListFragment extends BaseFragment implements OnViewTouchedListener,
         navigation == Navigation.ARCHIVE || navigation == Navigation.UNCATEGORIZED ||
             navigation == Navigation.CATEGORY;
 
+    // Only the Trash has room for "Select all" among its icons. Elsewhere it stays in the menu with
+    // Tags, which is an icon only next to an open search.
+    menu.findItem(R.id.menu_select_all).setShowAsAction(navigation == Navigation.TRASH
+        ? MenuItem.SHOW_AS_ACTION_ALWAYS : MenuItem.SHOW_AS_ACTION_NEVER);
+    menu.findItem(R.id.menu_tags).setShowAsAction(MenuItem.SHOW_AS_ACTION_NEVER);
+
     if (navigation == Navigation.TRASH) {
       menu.findItem(R.id.menu_untrash).setVisible(true);
       menu.findItem(R.id.menu_delete).setVisible(true);
